@@ -12,6 +12,7 @@ GameLingo discovers likely game installations, including manually copied games o
 - Heuristic engine identification for Unity, Unreal Engine, Godot, and Ren'Py.
 - Engine-aware readable/packed format inventory.
 - UnityPy integration to extract readable Unity `TextAsset.m_Script` strings from `.assets`, `.bundle`, `.resource`, and `.ress` containers into the translation catalog.
+- Optional Unreal Engine workflow through the separately installed UEExtractor CLI: extract PAK/IoStore localization into CSV, translate entries in GameLingo, and generate `.locres` output files.
 - Text extraction from JSON, XML, SRT, VTT, ASS/SSA, PO, Ren'Py RPY, INI, properties, TOML, CSV/TSV, and plain text.
 - Gemini contextual batch translation with response validation and retry handling.
 - Reversible direct patching for loose JSON entries and plain-text SRT/VTT subtitle cues when extracted source text still matches exactly. Cue timing is retained; inline-markup cues are skipped. Timestamped backups and a manifest are created.
@@ -22,7 +23,16 @@ GameLingo discovers likely game installations, including manually copied games o
 
 Direct in-place translation currently supports **loose JSON files and plain-text SRT/VTT subtitles**. Other extracted formats remain catalog/overlay-only until dedicated safe writers are added. GameLingo backs up each original file before writing and records a restoration manifest. If the original text no longer matches, the entry is skipped; unsupported formats are never rewritten.
 
-Unity `TextAsset` extraction is available through **Extract Unity assets**. It is read-only and catalog-only; translations are not written back into Unity bundles. The app does not yet install translations directly into Unity serialized assets/AssetBundles, Unreal PAK/IoStore/LOCRES, Godot PCK, Ren'Py RPA/RPYC, proprietary archives, or encrypted/compressed game containers. Those require engine/version-specific adapters and format validation. Detection of an archive is not the same as support for extracting or rewriting it.
+Unity `TextAsset` extraction is available through **Extract Unity assets**. It is read-only and catalog-only; translations are not written back into Unity bundles. Unity `TextAsset` extraction remains read-only; Unity bundle writing is not enabled. For Unreal, the optional UEExtractor adapter can read supported PAK/IoStore localization and build standalone `.locres` files from translated CSV. It does **not** rewrite or repack PAK/IoStore archives, and GameLingo does not automatically install the generated `.locres` into a game. The correct culture folder and LOCRES version must be verified per title. Some games require an AES key or `.usmap` mapping file; encrypted or custom archive layouts may remain inaccessible. Godot PCK and Ren'Py RPA/RPYC writing are not yet supported. Detection of an archive is not the same as support for extracting or rewriting it.
+
+## Optional Unreal tool setup
+
+1. Download the Windows release of [UEExtractor](https://github.com/SolicenTEAM/UEExtractor) from its official Releases page. It is a separate MIT-licensed project and is **not bundled** with GameLingo.
+2. Install the .NET 10 runtime if the downloaded UEExtractor build requires it.
+3. In GameLingo, choose an Unreal game, click **Set UEExtractor tool**, and select `UEExtractor.exe`.
+4. Click **Extract Unreal archives**, choose an export folder outside the game directory, and optionally enter a known virtual localization path. Translate the extracted entries, review the Arabic column, then use **Build Unreal LOCRES** to generate `.locres` output.
+
+UEExtractor may need an AES key or `.usmap` file for some games. GameLingo does not search for or download keys/mappings, and it does not alter the game's PAK/IoStore files. Always verify the target locale directory and engine compatibility before manually deploying a generated `.locres` file. UEExtractor documentation: [official README](https://github.com/SolicenTEAM/UEExtractor).
 
 ## Discovery limitations
 
