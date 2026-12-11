@@ -8,6 +8,7 @@ from gamelingo.translator import translate_batch
 from gamelingo.discovery import _engine_for, discover_games
 from gamelingo.adapters import profile_for
 from gamelingo.patcher import create_json_patch, restore_patch
+from gamelingo.unity_adapter import extract_unity_text_assets
 
 
 class ExtractorTests(unittest.TestCase):
@@ -61,6 +62,37 @@ class ExtractorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
                 extract_folder(Path(tmp)/"missing")
+
+
+
+class UnityAdapterTests(unittest.TestCase):
+    def test_extracts_textasset_without_modifying_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            asset_file=root/"sharedassets0.assets"
+            asset_file.write_bytes(b"fixture")
+            class FakeAsset:
+                m_Name="Dialogue"
+                m_Script="Welcome to the forgotten kingdom."
+            class FakeObject:
+                type=type("Type",(),{"name":"TextAsset"})()
+                path_id=42
+                def parse_as_object(self):
+                    return FakeAsset()
+            fake_module=Mock()
+            fake_module.load.return_value=type("Env",(),{"objects":[FakeObject()]})()
+            with patch.dict("sys.modules",{"UnityPy":fake_module}):
+                rows=extract_unity_text_assets(root)
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["text"],"Welcome to the forgotten kingdom.")
+            self.assertEqual(rows[0]["source_format"],"unity_textasset")
+            self.assertEqual(asset_file.read_bytes(),b"fixture")
+
+    def test_missing_unitypy_reports_install_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.dict("sys.modules",{"UnityPy":None}):
+                with self.assertRaisesRegex(RuntimeError,"UnityPy==1.25.0"):
+                    extract_unity_text_assets(tmp)
 
 
 class TranslatorTests(unittest.TestCase):
