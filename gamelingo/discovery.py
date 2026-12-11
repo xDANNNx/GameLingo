@@ -8,6 +8,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from gamelingo.engine_detection import detect_engine
 
 SKIP_DIRS={
     "$recycle.bin","system volume information","windows","programdata",
@@ -78,30 +79,8 @@ def _common_roots():
 
 
 def _engine_for(folder:Path, exe:Path|None=None):
-    try:
-        names={p.name.lower() for p in folder.iterdir()}
-        dirs={p.name.lower() for p in folder.iterdir() if p.is_dir()}
-    except OSError:
-        names=set(); dirs=set()
-    if "unityplayer.dll" in names or "globalgamemanagers" in names or any(n.endswith("_data") for n in dirs):
-        return "Unity"
-    if "engine" in dirs and ("content" in dirs or "binaries" in dirs):
-        return "Unreal Engine"
-    if "engine" in dirs and any(p.is_dir() and ((p/"Content").is_dir() or (p/"Binaries").is_dir()) for p in folder.iterdir()):
-        return "Unreal Engine"
-    if any(p.suffix.lower()==".uproject" for p in folder.iterdir() if p.is_file()):
-        return "Unreal Engine"
-    if "project.godot" in names or any(n.endswith(".pck") for n in names):
-        return "Godot"
-    if any(n.endswith(".rpa") for n in names) or "renpy" in dirs:
-        return "Ren'Py"
-    if exe:
-        try:
-            if any((exe.parent/p).exists() for p in ("data","Data","Content","content","StreamingAssets")):
-                return "Custom / Unknown"
-        except OSError:
-            pass
-    return "Unknown"
+    """Compatibility wrapper returning the best evidence-based engine label."""
+    return detect_engine(folder, exe=exe)["engine"]
 
 
 def _candidate_exes(folder:Path):
