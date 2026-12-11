@@ -125,6 +125,20 @@ class PatcherTests(unittest.TestCase):
             restore_patch(manifest["manifest_path"])
             self.assertEqual(json.loads(file.read_text())["menu"]["start"],"Start Game")
 
+    def test_restore_rejects_backup_outside_manifest_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            target=game/"strings.json"
+            target.write_text('{"hello":"مرحبا"}',encoding="utf-8")
+            outside=root/"outside.json"
+            outside.write_text('{"hello":"Hello"}',encoding="utf-8")
+            manifest=root/"manifest.json"
+            manifest.write_text(json.dumps({"game_root":str(game),"changes":[{"file":"strings.json","backup":str(outside)}]}),encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"outside its own backup folder"):
+                restore_patch(manifest)
+
     def test_mismatched_source_never_overwrites(self):
         with tempfile.TemporaryDirectory() as tmp:
             game=Path(tmp)
