@@ -16,6 +16,9 @@ GameLingo discovers likely game installations, including manually copied games o
 - Optional Godot PCK extraction through separately installed Godot RE Tools (GDRE): extract `.pck` contents into a separate folder and index supported readable scripts/resources for translation.
 - Text extraction from JSON, XML, SRT, VTT, ASS/SSA, PO, Ren'Py RPY, INI, properties, TOML, CSV/TSV, and plain text.
 - Gemini contextual batch translation with response validation and retry handling.
+- Bidirectional English ↔ Arabic translation controls for both file catalogs and live OCR overlay.
+- Protected-token validation for game placeholders, printf variables, bracket tags, HTML markup, and escaped control sequences; a translation that alters these tokens is rejected instead of being silently written.
+- Unicode-aware extraction so Arabic-only source strings can be translated into English as well.
 - Reversible direct patching for loose JSON entries and plain-text SRT/VTT subtitle cues when extracted source text still matches exactly. Cue timing is retained; inline-markup cues are skipped. Timestamped backups and a manifest are created.
 - Live OCR subtitle overlay using RapidOCR and MSS.
 - JSON and CSV translation-catalog export.
