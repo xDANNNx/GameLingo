@@ -282,7 +282,6 @@ class UnrealAdapterTests(unittest.TestCase):
             tool=self._tool(root)
             output=root/"exports"
             def fake_run(command, **kwargs):
-                output.mkdir()
                 (output/"Game_locres.csv").write_text(
                     "key,source,Translation\n"+"A"*32+",Open the gate.,\n",
                     encoding="utf-8",
