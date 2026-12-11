@@ -88,9 +88,9 @@ class OCRTranslationWorker(QThread):
                         last_call = now
                         self.status.emit("Translating detected subtitle…")
                         translated = translate_batch(
-                            [candidate], self.api_key, self.model, self.game_context
+                            [candidate], self.api_key, self.model, self.game_context, timeout=25
                         )[0]
-                        if translated:
+                        if translated and self._running:
                             last_translation = candidate
                             self.translated.emit(translated)
                         self.status.emit("Live OCR is running.")
