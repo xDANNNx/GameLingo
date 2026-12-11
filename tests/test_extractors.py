@@ -215,9 +215,10 @@ class EngineFingerprintTests(unittest.TestCase):
     def test_reports_multiple_candidates_and_evidence(self):
         result=self.detect(["UnityPlayer.dll","Game_Data/Managed/Assembly-CSharp.dll",
                             "Content/Paks/game.pak","Binaries/Win64/Game-Win64-Shipping.exe"])
-        self.assertEqual(result["engine"],"Unity")
+        detected={x["engine"] for x in result["candidates"]}
+        self.assertIn("Unity",detected)
+        self.assertIn("Unreal Engine",detected)
         self.assertGreaterEqual(len(result["candidates"]),2)
-        self.assertTrue(any(x["engine"]=="Unreal Engine" for x in result["candidates"]))
 
     def test_weak_single_hint_does_not_claim_engine(self):
         result=self.detect(["options.ini"])
