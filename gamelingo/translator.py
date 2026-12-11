@@ -21,7 +21,7 @@ def _response_json(response):
         raise RuntimeError(f"Gemini returned invalid JSON: {text[:300]}") from exc
 
 
-def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None):
+def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None, timeout=90):
     if not api_key or not api_key.strip():
         raise ValueError("Gemini API key is missing.")
     if not texts:
@@ -60,7 +60,7 @@ def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None)
         response = None
         for attempt in range(3):
             try:
-                response = requests.post(endpoint, headers=headers, json=body, timeout=(15, 90))
+                response = requests.post(endpoint, headers=headers, json=body, timeout=(10, timeout))
             except requests.RequestException as exc:
                 if attempt == 2:
                     raise RuntimeError(f"Could not connect to Gemini: {exc}") from exc
