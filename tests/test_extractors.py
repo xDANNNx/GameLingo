@@ -194,7 +194,8 @@ class PatcherTests(unittest.TestCase):
             root=Path(tmp)/"game"
             root.mkdir()
             file=root/"subtitles.srt"
-            original="1\\r\\n00:00:01,000 --> 00:00:02,000\\r\\nHello there!\\r\\n\\r\\n"
+            crlf=chr(13)+chr(10)
+            original="1"+crlf+"00:00:01,000 --> 00:00:02,000"+crlf+"Hello there!"+crlf+crlf
             file.write_bytes(original.encode("utf-8"))
             records=[{"file":"subtitles.srt","key":"subtitle:0","text":"Hello there!"}]
             manifest=create_subtitle_patch(root,records,{0:"مرحباً بك!"})
@@ -208,7 +209,8 @@ class PatcherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             file=root/"subtitles.srt"
-            file.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nDifferent text\\n",encoding="utf-8")
+            nl=chr(10)
+            file.write_text("1"+nl+"00:00:01,000 --> 00:00:02,000"+nl+"Different text"+nl,encoding="utf-8")
             before=file.read_bytes()
             records=[{"file":"subtitles.srt","key":"subtitle:0","text":"Original text"}]
             with self.assertRaisesRegex(ValueError,"No plain-text SRT/VTT"):
@@ -219,7 +221,8 @@ class PatcherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             file=root/"subtitles.vtt"
-            original="WEBVTT\\n\\n00:00:01.000 --> 00:00:02.000\\n<i>Hello there</i>\\n"
+            nl=chr(10)
+            original="WEBVTT"+nl+nl+"00:00:01.000 --> 00:00:02.000"+nl+"<i>Hello there</i>"+nl
             file.write_text(original,encoding="utf-8")
             records=[{"file":"subtitles.vtt","key":"subtitle:2","text":"<i>Hello there</i>"}]
             with self.assertRaisesRegex(ValueError,"No plain-text SRT/VTT"):
