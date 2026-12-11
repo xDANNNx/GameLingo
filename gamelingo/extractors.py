@@ -164,7 +164,9 @@ def extract_file(path:Path,relative:str):
                 add(rows,relative,k,v)
         except (tomllib.TOMLDecodeError,TypeError):
             pass
-    elif ext in {".gd",".tres",".tscn"}:\n        _extract_godot_source(raw,relative,rows,ext)\n    elif ext==".rpy":
+    elif ext in {".gd",".tres",".tscn"}:
+        _extract_godot_source(raw,relative,rows,ext)
+    elif ext==".rpy":
         ignored=("define ","default ","image ","play ","stop ","label ","python:","if ","elif ","else:","jump ","call ","return","scene ","show ","hide ","window ","screen ","style ")
         for i,line in enumerate(raw.splitlines()):
             s=line.strip()
