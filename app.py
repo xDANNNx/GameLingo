@@ -3,11 +3,13 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
  QLabel,QPushButton,QFileDialog,QLineEdit,QTableWidget,QTableWidgetItem,QHeaderView,
- QMessageBox,QProgressBar,QFrame,QFormLayout)
+ QMessageBox,QProgressBar,QFrame,QFormLayout,QInputDialog)
 from gamelingo.scanner import inspect_game
+from gamelingo.discovery import discover_games
 from gamelingo.extractors import extract_folder
 from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
+from gamelingo.patcher import create_json_patch
 from gamelingo.overlay import OCRTranslationWorker, SubtitleOverlay
 
 STYLE = """
@@ -37,22 +39,30 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.1.0")
-        self.resize(1120,760); self.setMinimumSize(900,620)
+        self.setWindowTitle("GameLingo 0.2.0")
+        self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.1.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.2.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
         self.game_label=QLabel("No game folder selected"); self.game_label.setStyleSheet("font-size:13pt;font-weight:700")
         p.addWidget(self.game_label)
-        self.engine_label=QLabel("Choose a game folder to inspect supported text files.")
+        self.engine_label=QLabel("Select a folder, or scan a drive for manually installed games.")
         self.engine_label.setObjectName("muted"); p.addWidget(self.engine_label)
         row=QHBoxLayout()
-        for label,fn in [("Choose game folder",self.choose_folder),("Scan dialogue",self.scan),("Translate files",self.translate),("Export catalog",self.export)]:
+        actions=[
+            ("Find installed games",self.find_games),
+            ("Choose folder",self.choose_folder),
+            ("Scan dialogue",self.scan),
+            ("Translate files",self.translate),
+            ("Install JSON translation",self.install_json),
+            ("Export catalog",self.export),
+        ]
+        for label,fn in actions:
             b=QPushButton(label); b.clicked.connect(fn); row.addWidget(b)
         p.addLayout(row); layout.addWidget(panel)
         settings=QFrame(); settings.setObjectName("panel"); sf=QFormLayout(settings)
@@ -73,24 +83,58 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Safe mode: catalog export does not modify game files. Live OCR reads the lower 48% of the primary display.")
+        note=QLabel("Direct patching is currently limited to loose JSON text files with exact source matches. Originals are backed up before changes.")
         note.setObjectName("muted"); layout.addWidget(note)
 
+    def set_game(self,path,extra=None):
+        self.game_path=Path(path)
+        self.game_info=inspect_game(self.game_path)
+        if extra:
+            self.game_info.update(extra)
+        self.game_label.setText(self.game_info.get("name",self.game_path.name))
+        exe=self.game_info.get("executable") or "not identified"
+        self.engine_label.setText(
+            f"Engine: {self.game_info['engine']}  ·  Text candidates: {self.game_info['text_files']}  ·  "
+            f"Archives: {self.game_info['archives']}  ·  EXE: {Path(exe).name if exe!='not identified' else exe}"
+        )
+        self.records=[]; self.translations={}; self.table.setRowCount(0)
+
     def choose_folder(self):
-        path=QFileDialog.getExistingDirectory(self,"Select game folder")
+        path=QFileDialog.getExistingDirectory(self,"Select game installation folder")
         if not path: return
-        self.game_path=Path(path); self.game_info=inspect_game(self.game_path)
-        self.game_label.setText(self.game_path.name)
-        self.engine_label.setText(f"Engine: {self.game_info['engine']}  ·  Text candidates: {self.game_info['text_files']}  ·  Archives detected: {self.game_info['archives']}")
+        try: self.set_game(path)
+        except Exception as e: self.on_error(str(e))
+
+    def find_games(self):
+        root=QFileDialog.getExistingDirectory(self,"Choose a drive or parent folder to search (e.g. D:/)")
+        if not root: return
+        self.status.setText("Searching for installed games. Large drives may take a little time…")
+        self.run_task(discover_games,[root],callback=self.show_discovered_games)
+
+    def show_discovered_games(self,games):
+        if not games:
+            self.status.setText("No likely game installations found in the selected location.")
+            QMessageBox.information(self,"Game discovery","No likely game installations were found. You can still choose any game folder manually.")
+            return
+        labels=[f"{g['name']}  |  {g['engine']}  |  {g['path']}" for g in games]
+        choice,ok=QInputDialog.getItem(self,"Discovered games",f"Found {len(games)} likely installations. Select one:",labels,0,False)
+        if not ok: return
+        item=games[labels.index(choice)]
+        try:
+            self.set_game(item["path"],item)
+            self.status.setText(f"Found via {item.get('discovery_source','scan')}")
+        except Exception as e: self.on_error(str(e))
 
     def run_task(self,fn,*args,callback=None):
+        if self.task and self.task.isRunning():
+            QMessageBox.information(self,"Please wait","Another scan or translation task is already running."); return
         self.progress.setValue(10)
         self.task=Task(fn,*args); self.task.done.connect(callback or self.on_error)
         self.task.failed.connect(self.on_error); self.task.start()
 
     def scan(self):
         if not self.game_path:
-            QMessageBox.information(self,"Game folder","Choose a game folder first."); return
+            QMessageBox.information(self,"Game folder","Choose or discover a game folder first."); return
         self.run_task(extract_folder,self.game_path,callback=self.show_records)
 
     def show_records(self,records):
@@ -100,7 +144,7 @@ class Window(QMainWindow):
             self.table.setItem(i,1,QTableWidgetItem(r["text"]))
             self.table.setItem(i,2,QTableWidgetItem(""))
         self.progress.setValue(100)
-        self.status.setText(f"Found {len(records)} translatable strings.")
+        self.status.setText(f"Found {len(records)} readable strings. Packed archives are reported separately.")
 
     def translate(self):
         if not self.records:
@@ -115,7 +159,26 @@ class Window(QMainWindow):
             self.on_error("Translation count does not match source entries."); return
         self.translations={i:v for i,v in enumerate(values)}
         for i,v in enumerate(values): self.table.setItem(i,2,QTableWidgetItem(v))
-        self.progress.setValue(100); self.status.setText("File translation completed.")
+        self.progress.setValue(100); self.status.setText("File translation completed. Review before installing.")
+
+    def install_json(self):
+        if not self.game_path or not self.records or not self.translations:
+            QMessageBox.information(self,"No translations","Select a game, scan its text files, and translate them first."); return
+        supported=sum(1 for r in self.records if r["file"].lower().endswith(".json") and self.translations.get(self.records.index(r),""))
+        if not supported:
+            QMessageBox.information(self,"No supported JSON entries","This build can directly patch loose JSON files only. Use the catalog/overlay for other formats."); return
+        answer=QMessageBox.question(
+            self,"Create reversible game patch",
+            f"GameLingo can patch up to {supported} translated JSON entries. It will create a timestamped backup first. Continue?",
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if answer!=QMessageBox.StandardButton.Yes: return
+        try:
+            manifest=create_json_patch(self.game_path,self.records,self.translations)
+            self.progress.setValue(100)
+            self.status.setText(f"Installed {sum(len(x['entries']) for x in manifest['changes'])} JSON translations. Backup created.")
+            QMessageBox.information(self,"Patch installed",f"Supported JSON translations were installed.\n\nBackup manifest:\n{manifest['manifest_path']}\n\nRestore the originals using the manifest if needed.")
+        except Exception as e: self.on_error(str(e))
 
     def start_overlay(self):
         if self.ocr_worker and self.ocr_worker.isRunning():
@@ -124,9 +187,7 @@ class Window(QMainWindow):
             QMessageBox.warning(self,"API key required","Enter your Gemini API key before starting live translation."); return
         self.overlay=SubtitleOverlay()
         self.overlay.show()
-        self.ocr_worker=OCRTranslationWorker(
-            self.key.text().strip(), self.model.text().strip(), self.game_info
-        )
+        self.ocr_worker=OCRTranslationWorker(self.key.text().strip(),self.model.text().strip(),self.game_info)
         self.ocr_worker.translated.connect(self.overlay.set_translation)
         self.ocr_worker.status.connect(self.status.setText)
         self.ocr_worker.failed.connect(self.on_error)
