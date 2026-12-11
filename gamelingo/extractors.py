@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 EXTS={".txt",".srt",".vtt",".ass",".ssa",".csv",".tsv",".json",".xml",".ini",".po",".yaml",".yml",".loc",".strings",".properties",".toml",".rpy"}
 MAX_FILE_SIZE=4_000_000
 MAX_ROWS=20_000
-SKIP_DIRS={".git","__pycache__","node_modules","binaries","crashreports","logs","shadercache"}
+SKIP_DIRS={".git","__pycache__","node_modules","binaries","crashreports","logs","shadercache",".gamelingo-backups"}
 
 
 def add(rows,file,key,text):
