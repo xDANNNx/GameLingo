@@ -30,6 +30,8 @@ def extract_godot_pck(game_root, pck_path, tool_path, output_dir,
     if output_dir == game_root or game_root in output_dir.parents:
         raise ValueError("Choose an extraction folder outside the game installation.")
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty extraction folder so old files cannot be mixed with this game.")
 
     command = [
         str(tool), "--headless", f"--extract={pck_path}",
