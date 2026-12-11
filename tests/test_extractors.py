@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from gamelingo.discovery import _engine_for, discover_games
 from gamelingo.adapters import profile_for
 from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.unity_adapter import extract_unity_text_assets
+from gamelingo.unreal_adapter import extract_unreal_localization, build_unreal_locres
 
 
 class ExtractorTests(unittest.TestCase):
@@ -264,6 +266,86 @@ class PatcherTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"No supported JSON"):
                 create_json_patch(game,[{"file":"strings.json","key":"hello","text":"Original"}],{0:"مرحبا"})
             self.assertEqual(json.loads(file.read_text())["hello"],"Changed")
+
+
+class UnrealAdapterTests(unittest.TestCase):
+    def _tool(self, root):
+        tool=root/"UEExtractor.exe"
+        tool.write_bytes(b"fixture executable")
+        return tool
+
+    def test_extracts_locres_csv_and_uses_safe_output_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            tool=self._tool(root)
+            output=root/"exports"
+            def fake_run(command, **kwargs):
+                output.mkdir()
+                (output/"Game_locres.csv").write_text(
+                    "key,source,Translation\n"+"A"*32+",Open the gate.,\n",
+                    encoding="utf-8",
+                )
+                return Mock(returncode=0,stdout="done",stderr="")
+            with patch("gamelingo.unreal_adapter.subprocess.run",side_effect=fake_run) as run:
+                result=extract_unreal_localization(game,tool,output,"Content/Localization")
+            self.assertEqual(len(result["records"]),1)
+            self.assertEqual(result["records"][0]["text"],"Open the gate.")
+            self.assertEqual(result["records"][0]["source_format"],"unreal_locres_csv")
+            command=run.call_args.args[0]
+            self.assertIn("--read-locres",command)
+            self.assertIn("--auto-exit",command)
+            self.assertIn("--path=Content/Localization",command)
+            self.assertTrue(command[2].endswith(os.sep))
+
+    def test_rejects_export_inside_game_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            tool=self._tool(root)
+            with self.assertRaisesRegex(ValueError,"outside the game installation"):
+                extract_unreal_localization(game,tool,game/"exports")
+
+    def test_builds_locres_from_translated_csv_without_losing_other_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            tool=self._tool(root)
+            source=root/"Game.csv"
+            source.write_text(
+                "key,source,Translation,hash\n"+"A"*32+",Open the gate.,,hash-1\n",
+                encoding="utf-8",
+            )
+            records=[{
+                "file":str(source),"key":"A"*32,"text":"Open the gate.",
+                "source_format":"unreal_locres_csv","unreal_csv":str(source),"unreal_row":0,
+            }]
+            def fake_run(command, **kwargs):
+                Path(command[2]).write_bytes(b"locres-output")
+                return Mock(returncode=0,stdout="written",stderr="")
+            with patch("gamelingo.unreal_adapter.subprocess.run",side_effect=fake_run) as run:
+                outputs=build_unreal_locres(tool,records,{0:"افتح البوابة."},root/"out")
+            self.assertEqual(len(outputs),1)
+            self.assertTrue(Path(outputs[0]["locres"]).is_file())
+            translated=Path(outputs[0]["csv"]).read_text(encoding="utf-8-sig")
+            self.assertIn("افتح البوابة.",translated)
+            self.assertIn("hash-1",translated)
+            self.assertEqual(run.call_args.args[0][1],outputs[0]["csv"])
+
+    def test_skips_stale_csv_source_instead_of_building(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            tool=self._tool(root)
+            source=root/"Game.csv"
+            source.write_text("key,source,Translation\n"+"A"*32+",Changed source.,\n",encoding="utf-8")
+            records=[{
+                "file":str(source),"key":"A"*32,"text":"Original source.",
+                "source_format":"unreal_locres_csv","unreal_csv":str(source),"unreal_row":0,
+            }]
+            with self.assertRaisesRegex(ValueError,"No translated Unreal"):
+                build_unreal_locres(tool,records,{0:"ترجمة"},root/"out")
+
 
 
 if __name__=="__main__":
