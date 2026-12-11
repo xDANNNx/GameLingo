@@ -17,11 +17,13 @@ class OCRTranslationWorker(QThread):
     status = Signal(str)
     failed = Signal(str)
 
-    def __init__(self, api_key, model, game_context=None, interval=1.0):
+    def __init__(self, api_key, model, game_context=None, interval=1.0, source_language="English", target_language="Arabic"):
         super().__init__()
         self.api_key = api_key
         self.model = model or "gemini-2.5-flash"
         self.game_context = game_context or {}
+        self.source_language = source_language
+        self.target_language = target_language
         self.interval = max(0.7, float(interval))
         self._running = True
 
@@ -89,7 +91,7 @@ class OCRTranslationWorker(QThread):
                         last_call = now
                         self.status.emit("Translating detected subtitle…")
                         translated = translate_batch(
-                            [candidate], self.api_key, self.model, self.game_context, timeout=25
+                            [candidate], self.api_key, self.model, self.game_context, timeout=25,\n                            source_language=self.source_language, target_language=self.target_language
                         )[0]
                         if translated and self._running:
                             last_translation = candidate
