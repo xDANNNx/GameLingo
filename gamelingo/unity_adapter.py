@@ -21,7 +21,7 @@ def _is_readable_text(value: object) -> bool:
     text = value.strip()
     if not 2 <= len(text) <= MAX_TEXT_LENGTH or not re.search(r"[A-Za-z]", text):
         return False
-    printable = sum(ch.isprintable() or ch in "\\r\\n\\t" for ch in text)
+    printable = sum(ch.isprintable() or ch in "\r\n\t" for ch in text)
     return printable / max(1, len(text)) >= 0.92
 
 def extract_unity_text_assets(game_root: str | Path) -> list[dict]:
