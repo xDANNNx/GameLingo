@@ -1,34 +1,38 @@
 # Roadmap
 
-## Milestone 1 — Desktop extraction and AI translation
-- [x] Windows desktop shell and visual identity direction
-- [x] Heuristic engine detection (Unity / Unreal / Godot / Ren'Py)
-- [x] Common text-file extraction, including Ren'Py RPY and gettext PO
-- [x] Gemini contextual batch translation with response validation and transient-error retries
-- [x] JSON / CSV catalog export without changing game files
-- [x] Extractor and translator regression tests
-- [x] Unit-test workflow completed successfully on GitHub Actions
-- [ ] Windows packaging build verification
+## Milestone 1 — Desktop extraction and translation
+- [x] PySide6 desktop shell
+- [x] Unity / Unreal / Godot / Ren'Py heuristic detection
+- [x] Common loose-text extraction
+- [x] Gemini contextual batch translation and response validation
+- [x] JSON / CSV catalog export
+- [x] Regression tests and Windows build workflow
 
-## Milestone 2 — Live subtitle translation (early implementation)
-- [x] Basic screen capture from the lower 48% of the primary display
-- [x] OCR subtitle text stabilization across frames
-- [x] Arabic always-on-top translation overlay
-- [ ] User-calibrated capture region and automatic subtitle-region detection
-- [ ] Source/translation/toggle display modes and overlay self-capture suppression
-- [ ] Multi-monitor and exclusive-fullscreen behavior validation
-- [ ] Real-game OCR accuracy and performance testing
+## Milestone 2 — Game discovery and safe patching
+- [x] Scan user-selected drives/folders for manually installed games
+- [x] Check common game directories and Windows uninstall registry entries
+- [x] Candidate executable identification without a launcher
+- [x] Engine-aware readable and packed format inventory
+- [x] Reversible exact-match JSON patching with timestamped backups
+- [ ] Broader install discovery (Windows shortcuts, Xbox packages, portable game libraries)
+- [ ] Reversible PO, SRT, VTT, ASS, INI and XML patch writers
 
-## Milestone 3 — Engine-specific adapters
-- [ ] Unity serialized assets and localization tables
-- [ ] Unreal LOCRES and compatible PAK/IoStore workflows
-- [ ] Godot PCK and other packed-format support
-- [ ] Game/version compatibility checks
-- [ ] Reversible patch generation, backups, and uninstall
+## Milestone 3 — Engine-specific binary adapters
+- [ ] Unity serialized assets and AssetBundles, with Unity version validation
+- [ ] Unreal LOCRES, PAK and IoStore workflows, with engine version validation
+- [ ] Godot PCK reader/writer
+- [ ] Ren'Py RPA/RPYC adapters
+- [ ] Adapter compatibility matrix and game-specific smoke tests
+- [ ] Patch preview, conflict detection, restore and uninstall UI
 
-## Milestone 4 — Release quality
-- [ ] Windows 10 and Windows 11 test matrix
-- [ ] Signed installer / portable release packaging
-- [ ] Arabic font coverage, shaping, line wrapping, and RTL QA
-- [ ] Glossary, speaker identity, genre/context profiles, and translation review
-- [ ] Offline translation option and local translation memory
+## Milestone 4 — Live translation and release quality
+- [x] Basic RapidOCR + MSS live subtitle capture and Arabic overlay
+- [ ] User-calibrated and automatic subtitle-region detection
+- [ ] Multi-monitor support and overlay self-capture suppression
+- [ ] Subtitle mode controls (translation-only / bilingual / toggle)
+- [ ] Arabic shaping, font selection, RTL and line-wrapping QA
+- [ ] Translation memory, glossary, genre and speaker context
+- [ ] Offline translation engine
+- [ ] Windows 10 / 11 real-game test matrix and signed installer
+
+**Important:** a detected file extension or game engine is not considered supported extraction or patching until a real adapter and tests exist.
