@@ -10,7 +10,7 @@ from gamelingo.discovery import discover_games
 from gamelingo.extractors import extract_folder
 from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
-from gamelingo.patcher import create_json_patch
+from gamelingo.patcher import create_json_patch, restore_patch
 from gamelingo.overlay import OCRTranslationWorker, SubtitleOverlay
 
 STYLE = """
@@ -61,6 +61,7 @@ class Window(QMainWindow):
             ("Scan dialogue",self.scan),
             ("Translate files",self.translate),
             ("Install JSON translation",self.install_json),
+            ("Restore backup",self.restore_game_backup),
             ("Export catalog",self.export),
         ]
         for label,fn in actions:
@@ -202,6 +203,18 @@ class Window(QMainWindow):
             self.status.setText(f"Installed {sum(len(x['entries']) for x in manifest['changes'])} JSON translations. Backup created.")
             QMessageBox.information(self,"Patch installed",f"Supported JSON translations were installed.\n\nBackup manifest:\n{manifest['manifest_path']}\n\nRestore the originals using the manifest if needed.")
         except Exception as e: self.on_error(str(e))
+
+    def restore_game_backup(self):
+        manifest,_=QFileDialog.getOpenFileName(self,"Select GameLingo backup manifest","","GameLingo manifest (manifest.json)")
+        if not manifest: return
+        answer=QMessageBox.question(self,"Restore original files","This will replace the currently patched JSON files with the exact backups. Continue?",QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+        if answer!=QMessageBox.StandardButton.Yes: return
+        try:
+            restored=restore_patch(manifest)
+            self.status.setText(f"Restored {len(restored)} original game files.")
+            QMessageBox.information(self,"Restore complete",f"Restored {len(restored)} file(s) from backup.")
+        except Exception as e:
+            self.on_error(str(e))
 
     def start_overlay(self):
         if self.ocr_worker and self.ocr_worker.isRunning():
