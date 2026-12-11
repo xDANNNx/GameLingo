@@ -319,7 +319,7 @@ class UnrealAdapterTests(unittest.TestCase):
             )
             records=[{
                 "file":str(source),"key":"A"*32,"text":"Open the gate.",
-                "source_format":"unreal_locres_csv","unreal_csv":str(source),"unreal_row":0,
+                "source_format":"unreal_locres_csv","unreal_csv":str(source),"unreal_game_root":str(root/"game"),"unreal_row":0,
             }]
             def fake_run(command, **kwargs):
                 Path(command[2]).write_bytes(b"locres-output")
@@ -332,6 +332,23 @@ class UnrealAdapterTests(unittest.TestCase):
             self.assertIn("افتح البوابة.",translated)
             self.assertIn("hash-1",translated)
             self.assertEqual(run.call_args.args[0][1],outputs[0]["csv"])
+
+
+    def test_rejects_locres_output_inside_original_game(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            tool=self._tool(root)
+            source=root/"Game.csv"
+            source.write_text("key,source,Translation\n"+"A"*32+",Open the gate.,\n",encoding="utf-8")
+            records=[{
+                "file":str(source),"key":"A"*32,"text":"Open the gate.",
+                "source_format":"unreal_locres_csv","unreal_csv":str(source),
+                "unreal_game_root":str(game),"unreal_row":0,
+            }]
+            with self.assertRaisesRegex(ValueError,"outside the original game installation"):
+                build_unreal_locres(tool,records,{0:"افتح البوابة."},game/"Localization")
 
     def test_skips_stale_csv_source_instead_of_building(self):
         with tempfile.TemporaryDirectory() as tmp:
