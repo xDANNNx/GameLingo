@@ -15,7 +15,7 @@ SKIP_DIRS={".git","__pycache__","node_modules","binaries","crashreports","logs",
 
 def add(rows,file,key,text):
     text=str(text).strip()
-    if 2<=len(text)<=5000 and re.search(r"[^\\W\\d_]",text,re.UNICODE) and len(rows)<MAX_ROWS:
+    if 2<=len(text)<=5000 and re.search(r"[^\W\d_]",text,re.UNICODE) and len(rows)<MAX_ROWS:
         rows.append({"file":file,"key":str(key),"text":text})
 
 
