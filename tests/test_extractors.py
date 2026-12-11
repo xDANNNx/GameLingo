@@ -7,6 +7,7 @@ from unittest.mock import patch, Mock
 from gamelingo.extractors import extract_file, extract_folder
 from gamelingo.translator import translate_batch
 from gamelingo.discovery import _engine_for, discover_games
+from gamelingo.engine_detection import detect_engine
 from gamelingo.adapters import profile_for
 from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.unity_adapter import extract_unity_text_assets
@@ -169,6 +170,59 @@ class DiscoveryTests(unittest.TestCase):
             (root/"UnityPlayer.dll").write_bytes(b"")
             results=discover_games([root],max_directories=50,max_depth=2)
             self.assertTrue(any(Path(x["path"])==root for x in results))
+
+
+class EngineFingerprintTests(unittest.TestCase):
+    def detect(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for relative in files:
+                target=root/relative
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(b"fingerprint")
+            return detect_engine(root)
+
+    def test_detects_major_engines_from_nested_signatures(self):
+        cases=[
+            (["Binaries/Win64/Game-Win64-Shipping.exe","Content/Paks/game.pak"],"Unreal Engine"),
+            (["Game_Data/Managed/Assembly-CSharp.dll","UnityPlayer.dll"],"Unity"),
+            (["data.pck","project.godot"],"Godot"),
+            (["renpy/__init__.py","game/script.rpyc"],"Ren'Py"),
+            (["data.win","options.ini"],"GameMaker"),
+            (["www/js/rpg_core.js","www/data/system.json"],"RPG Maker MV/MZ"),
+            (["Game.rgss3a","RGSS301.dll"],"RPG Maker VX/Ace/XP"),
+            (["data/Win64/cas_01.cas","Data/Win64/initfs_Win64"],"Frostbite"),
+            (["re_chunk_000.pak"],"RE Engine"),
+            (["x64a.rpf","update/update.rpf"],"RAGE"),
+            (["gameinfo.txt","hl2.exe"],"Source Engine"),
+            (["acsetup.cfg","ac2game.dat"],"Adventure Game Studio"),
+            (["data.xp3","krkr.exe"],"KiriKiri"),
+            (["mmf2.dll"],"Clickteam Fusion"),
+            (["resources/app.asar","electron.exe"],"Electron wrapper"),
+        ]
+        for files,expected in cases:
+            with self.subTest(engine=expected):
+                result=self.detect(files)
+                self.assertEqual(result["engine"],expected)
+                self.assertGreater(result["confidence"],0)
+                self.assertTrue(result["evidence"])
+
+    def test_unknown_proprietary_build_is_not_guessed(self):
+        result=self.detect(["game.exe","Data/custom_001.bin","Assets/packed_02.dat"])
+        self.assertEqual(result["engine"],"Unknown / proprietary")
+        self.assertEqual(result["confidence"],0)
+
+    def test_reports_multiple_candidates_and_evidence(self):
+        result=self.detect(["UnityPlayer.dll","Game_Data/Managed/Assembly-CSharp.dll",
+                            "Content/Paks/game.pak","Binaries/Win64/Game-Win64-Shipping.exe"])
+        self.assertEqual(result["engine"],"Unity")
+        self.assertGreaterEqual(len(result["candidates"]),2)
+        self.assertTrue(any(x["engine"]=="Unreal Engine" for x in result["candidates"]))
+
+    def test_weak_single_hint_does_not_claim_engine(self):
+        result=self.detect(["options.ini"])
+        self.assertEqual(result["engine"],"Unknown / proprietary")
+
 
 
 class PatcherTests(unittest.TestCase):
