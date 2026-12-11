@@ -14,12 +14,14 @@
 - [x] Candidate executable identification without a launcher
 - [x] Engine-aware readable and packed format inventory
 - [x] Reversible exact-match JSON patching with timestamped backups
+- [x] Reversible plain-text SRT/VTT subtitle patching with cue timing preservation
 - [ ] Broader install discovery (Windows shortcuts, Xbox packages, portable game libraries)
 - [ ] Reversible PO, SRT, VTT, ASS, INI and XML patch writers
 
 ## Milestone 3 — Engine-specific binary adapters
 - [ ] Unity serialized assets and AssetBundles, with Unity version validation
-- [ ] Unreal LOCRES, PAK and IoStore workflows, with engine version validation
+- [x] Optional UEExtractor bridge: Unreal PAK/IoStore localization CSV extraction and standalone LOCRES generation
+- [ ] Direct Unreal PAK/IoStore repacking and automatic locale installation, with engine/version validation
 - [ ] Godot PCK reader/writer
 - [ ] Ren'Py RPA/RPYC adapters
 - [ ] Adapter compatibility matrix and game-specific smoke tests
