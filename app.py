@@ -1,4 +1,5 @@
 import sys
+import keyring
 from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
@@ -68,7 +69,18 @@ class Window(QMainWindow):
         settings=QFrame(); settings.setObjectName("panel"); sf=QFormLayout(settings)
         self.key=QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("Gemini API key — used only on this device")
         self.model=QLineEdit("gemini-2.5-flash")
-        sf.addRow("Gemini API key",self.key); sf.addRow("Model",self.model)
+        try:
+            saved_key=keyring.get_password("GameLingo","Gemini")
+            if saved_key:
+                self.key.setText(saved_key)
+        except Exception:
+            pass
+        key_row=QHBoxLayout()
+        key_row.addWidget(self.key)
+        save_key=QPushButton("Save securely")
+        save_key.clicked.connect(self.save_api_key)
+        key_row.addWidget(save_key)
+        sf.addRow("Gemini API key",key_row); sf.addRow("Model",self.model)
         live_row=QHBoxLayout()
         self.start_live=QPushButton("Start live subtitle translation")
         self.stop_live=QPushButton("Stop overlay"); self.stop_live.setEnabled(False)
@@ -85,6 +97,17 @@ class Window(QMainWindow):
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
         note=QLabel("Direct patching is currently limited to loose JSON text files with exact source matches. Originals are backed up before changes.")
         note.setObjectName("muted"); layout.addWidget(note)
+
+    def save_api_key(self):
+        value=self.key.text().strip()
+        if not value:
+            QMessageBox.information(self,"API key","Enter an API key first."); return
+        try:
+            keyring.set_password("GameLingo","Gemini",value)
+            self.status.setText("Gemini API key saved in the operating system credential store.")
+            QMessageBox.information(self,"Saved","Your API key was saved using the system credential store.")
+        except Exception as e:
+            QMessageBox.warning(self,"Secure storage unavailable",f"Could not save the key securely: {e}")
 
     def set_game(self,path,extra=None):
         self.game_path=Path(path)
