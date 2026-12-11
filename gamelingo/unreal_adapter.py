@@ -60,6 +60,8 @@ def extract_unreal_localization(game_root, extractor_path, output_dir,
     if output_dir == game_root or game_root in output_dir.parents:
         raise ValueError("Choose an export folder outside the game installation.")
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty export folder so old CSV files cannot be mixed with this game.")
 
     # A trailing separator tells UEExtractor to emit one CSV per localization file.
     output_arg = str(output_dir) + os.sep
