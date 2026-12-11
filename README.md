@@ -21,7 +21,7 @@ GameLingo discovers likely game installations, including manually copied games o
 
 Direct in-place translation is currently **limited to loose JSON files**. GameLingo backs up each original file before writing and records a restoration manifest. If the original text no longer matches, the entry is skipped; unsupported formats are never rewritten.
 
-The app does not yet install translations directly into Unity serialized assets/AssetBundles, Unreal PAK/IoStore/LOCRES, Godot PCK, Ren'Py RPA/RPYC, proprietary archives, or encrypted/compressed game containers. Those require engine/version-specific adapters and format validation. Detection of an archive is not the same as support for extracting or rewriting it.
+Unity `TextAsset` extraction is now available through the dedicated **Extract Unity assets** action. It is read-only and catalog-only: translations are not written back into Unity bundles yet. The app does not yet install translations directly into Unity serialized assets/AssetBundles, Unreal PAK/IoStore/LOCRES, Godot PCK, Ren'Py RPA/RPYC, proprietary archives, or encrypted/compressed game containers. Those require engine/version-specific adapters and format validation. Detection of an archive is not the same as support for extracting or rewriting it.
 
 ## Discovery limitations
 
