@@ -30,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
       - name: Build application
-        run: pyinstaller --noconfirm --clean --windowed --name GameLingo --collect-all rapidocr_onnxruntime --collect-all onnxruntime app.py
+        run: pyinstaller --noconfirm --clean --windowed --name GameLingo --collect-all rapidocr_onnxruntime --collect-all onnxruntime --collect-all UnityPy app.py
       - name: Package portable Windows application
         shell: pwsh
         run: Compress-Archive -Path dist/GameLingo/* -DestinationPath GameLingo-Windows-x64.zip
