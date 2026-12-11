@@ -6,7 +6,7 @@ import requests
 from collections import Counter
 
 PLACEHOLDER_RE = re.compile(
-    r"\\{\\{[^{}]+\\}\\}|\\{[^{}]+\\}|%(?:\\d+\\$)?[-+#0 ]*(?:\\d+|\\*)?(?:\\.\\d+)?[hlLzjt]*[a-zA-Z%]|\\[[A-Za-z0-9_./:-]+\\]|<[^>\\r\\n]+>|\\\\(?:[A-Za-z]+|[nrt])"
+    r"\{\{[^{}]+\}\}|\{[^{}]+\}|%(?:\d+\$)?[-+#0 ]*(?:\d+|\*)?(?:\.\d+)?[hlLzjt]*[a-zA-Z%]|\[[A-Za-z0-9_./:-]+\]|<[^>\r\n]+>|\\(?:[A-Za-z]+|[nrt])"
 )
 
 
