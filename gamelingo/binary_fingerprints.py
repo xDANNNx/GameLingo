@@ -69,7 +69,7 @@ def _sample_file(path: Path, remaining: int, head_limit: int, tail_limit: int) -
             if remaining > 0 and size > len(head):
                 stream.seek(max(len(head), size - min(tail_limit, remaining)))
                 tail = stream.read(min(tail_limit, remaining, size - len(head)))
-        return head + b"\n" + tail
+        return head + tail
     except (OSError, PermissionError, ValueError):
         return b""
 
