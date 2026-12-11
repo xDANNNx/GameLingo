@@ -43,14 +43,14 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.7.0")
+        self.setWindowTitle("GameLingo 0.8.0")
         self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
         self.unreal_extractor_path=None; self.unreal_csv_files=[]; self.gdre_tool_path=None
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.7.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.8.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
@@ -157,7 +157,7 @@ class Window(QMainWindow):
         )
         self.engine_label.setText(
             f"Engine: {self.game_info['engine']} · {confidence_text}\n"
-            f"Evidence: {evidence_text}\n"
+            f"Path / binary evidence: {evidence_text}\n"
             f"Other matches: {alternatives or 'none'}\n"
             f"Text candidates: {self.game_info['text_files']} · Archives: {self.game_info['archives']} · "
             f"EXE: {Path(exe).name if exe!='not identified' else exe}"
