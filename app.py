@@ -13,6 +13,7 @@ from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
 from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.unreal_adapter import extract_unreal_localization, build_unreal_locres
+from gamelingo.godot_adapter import extract_godot_pck
 from gamelingo.overlay import OCRTranslationWorker, SubtitleOverlay
 
 STYLE = """
@@ -42,14 +43,14 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.5.0")
+        self.setWindowTitle("GameLingo 0.6.0")
         self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
-        self.unreal_extractor_path=None; self.unreal_csv_files=[]
+        self.unreal_extractor_path=None; self.unreal_csv_files=[]; self.gdre_tool_path=None
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.5.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.6.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
@@ -80,7 +81,15 @@ class Window(QMainWindow):
         ]
         for label,fn in unreal_actions:
             b=QPushButton(label); b.clicked.connect(fn); unreal_row.addWidget(b)
-        p.addLayout(unreal_row); layout.addWidget(panel)
+        p.addLayout(unreal_row)
+        godot_row=QHBoxLayout()
+        godot_actions=[
+            ("Set Godot RE Tools",self.set_gdre_tool),
+            ("Extract Godot PCK",self.extract_godot_archive),
+        ]
+        for label,fn in godot_actions:
+            b=QPushButton(label); b.clicked.connect(fn); godot_row.addWidget(b)
+        p.addLayout(godot_row); layout.addWidget(panel)
         settings=QFrame(); settings.setObjectName("panel"); sf=QFormLayout(settings)
         self.key=QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("Gemini API key — used only on this device")
         self.model=QLineEdit("gemini-2.5-flash")
@@ -105,6 +114,8 @@ class Window(QMainWindow):
         self.status=QLabel("Ready"); self.status.setObjectName("muted"); sf.addRow("Status",self.status)
         self.unreal_tool_label=QLabel("Optional Unreal tool: not configured")
         self.unreal_tool_label.setObjectName("muted"); sf.addRow("Unreal adapter",self.unreal_tool_label)
+        self.gdre_tool_label=QLabel("Optional Godot tool: not configured")
+        self.gdre_tool_label.setObjectName("muted"); sf.addRow("Godot adapter",self.gdre_tool_label)
         layout.addWidget(settings)
         self.table=QTableWidget(0,3); self.table.setHorizontalHeaderLabels(["File / key","Original","Arabic"])
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeToContents)
@@ -112,7 +123,7 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Unreal archive support uses the separately downloaded UEExtractor tool. GameLingo can extract localization CSV and build .locres output; it does not rewrite PAK/IoStore archives. Unity bundles remain read-only.")
+        note=QLabel("Unreal uses optional UEExtractor for CSV and LOCRES output; Godot uses optional Godot RE Tools for read-only PCK extraction. Neither adapter overwrites the original game archives. Unity bundles remain read-only.")
         note.setObjectName("muted"); layout.addWidget(note)
 
     def save_api_key(self):
@@ -241,6 +252,45 @@ class Window(QMainWindow):
         QMessageBox.information(self,"Unreal LOCRES generated",
             "Generated files:\n\n"+"\n".join(lines)+"\n\n"
             "Next: place each file in the matching target-language Localization folder only after verifying the game's culture path and engine compatibility. Keep the original files backed up.")
+
+    def set_gdre_tool(self):
+        path,_=QFileDialog.getOpenFileName(self,"Select GDRE_Tools.exe","","Godot RE Tools (GDRE_Tools.exe)")
+        if not path: return
+        if Path(path).suffix.lower()!=".exe" or "gdre" not in Path(path).stem.lower():
+            QMessageBox.warning(self,"Invalid tool","Select GDRE_Tools.exe from the official Godot RE Tools release.")
+            return
+        self.gdre_tool_path=path
+        self.gdre_tool_label.setText(f"Configured: {Path(path).parent}")
+        self.status.setText("Godot RE Tools configured. PCK extraction is read-only in this build.")
+
+    def _ensure_gdre_tool(self):
+        if self.gdre_tool_path and Path(self.gdre_tool_path).is_file():
+            return self.gdre_tool_path
+        self.set_gdre_tool()
+        return self.gdre_tool_path
+
+    def extract_godot_archive(self):
+        if not self.game_path:
+            QMessageBox.information(self,"Game folder","Choose or discover a Godot game folder first."); return
+        if self.game_info.get("engine")!="Godot":
+            QMessageBox.information(self,"Godot game required","Select a game detected as Godot before using this adapter."); return
+        tool=self._ensure_gdre_tool()
+        if not tool: return
+        pck,_=QFileDialog.getOpenFileName(self,"Select a Godot PCK archive",str(self.game_path),"Godot PCK (*.pck)")
+        if not pck: return
+        output=QFileDialog.getExistingDirectory(self,"Choose an extraction folder outside the game installation")
+        if not output: return
+        self.status.setText("Godot RE Tools is extracting the PCK. The original archive will not be changed…")
+        self.run_task(extract_godot_pck,self.game_path,pck,tool,output,
+                      callback=self.show_godot_records)
+
+    def show_godot_records(self,result):
+        records=result.get("records",[])
+        self.show_records(records)
+        self.status.setText(
+            f"Extracted {len(records)} readable Godot strings from {Path(result['pck_path']).name}. "
+            f"Output: {result.get('output_dir','')}. Translation is available; PCK repacking is not enabled yet."
+        )
 
     def scan(self):
         if not self.game_path:
