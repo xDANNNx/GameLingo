@@ -31,7 +31,7 @@ Unity `TextAsset` extraction is available through **Extract Unity assets**. It i
 1. Download the Windows release of [UEExtractor](https://github.com/SolicenTEAM/UEExtractor) from its official Releases page. It is a separate MIT-licensed project and is **not bundled** with GameLingo.
 2. Install the .NET 10 runtime if the downloaded UEExtractor build requires it.
 3. In GameLingo, choose an Unreal game, click **Set UEExtractor tool**, and select `UEExtractor.exe`.
-4. Click **Extract Unreal archives**, choose an export folder outside the game directory, and optionally enter a known virtual localization path. Translate the extracted entries, review the Arabic column, then use **Build Unreal LOCRES** to generate `.locres` output.
+4. Click **Extract Unreal archives**, choose an empty export folder outside the game directory, and optionally enter a known virtual localization path. Translate the extracted entries, review the Arabic column, then use **Build Unreal LOCRES** to generate `.locres` output.
 
 UEExtractor may need an AES key or `.usmap` file for some games. GameLingo does not search for or download keys/mappings, and it does not alter the game's PAK/IoStore files. Always verify the target locale directory and engine compatibility before manually deploying a generated `.locres` file. UEExtractor documentation: [official README](https://github.com/SolicenTEAM/UEExtractor).
 
@@ -39,7 +39,7 @@ UEExtractor may need an AES key or `.usmap` file for some games. GameLingo does 
 
 1. Download the Windows release of [Godot RE Tools (GDRE)](https://github.com/GDRETools/gdsdecomp/releases). It is a separate MIT-licensed project and is **not bundled** with GameLingo.
 2. In GameLingo, choose a Godot game, click **Set Godot RE Tools**, and select `GDRE_Tools.exe`.
-3. Click **Extract Godot PCK**, select a `.pck` file inside the game folder, and choose an export folder outside the installation.
+3. Click **Extract Godot PCK**, select a `.pck` file inside the game folder, and choose an empty export folder outside the installation.
 4. GameLingo indexes supported readable files from the extracted project. Translate and export the catalog for review.
 
 This first integration is read-only: it does not rebuild or overwrite the original PCK. The GDRE command-line interface supports extraction and recovery of PCK/EXE/APK projects, but GameLingo currently invokes only the PCK extraction command. Encrypted archives may require a key; compiled scripts and binary resources may need recovery/decompilation support not yet wired into GameLingo. See the [official GDRE CLI documentation](https://github.com/GDRETools/gdsdecomp).
