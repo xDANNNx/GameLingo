@@ -134,7 +134,9 @@ class PatcherTests(unittest.TestCase):
             target.write_text('{"hello":"مرحبا"}',encoding="utf-8")
             outside=root/"outside.json"
             outside.write_text('{"hello":"Hello"}',encoding="utf-8")
-            manifest=root/"manifest.json"
+            backup_folder=root/"backup-session"
+            backup_folder.mkdir()
+            manifest=backup_folder/"manifest.json"
             manifest.write_text(json.dumps({"game_root":str(game),"changes":[{"file":"strings.json","backup":str(outside)}]}),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"outside its own backup folder"):
                 restore_patch(manifest)
