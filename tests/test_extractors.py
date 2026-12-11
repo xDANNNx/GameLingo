@@ -58,6 +58,19 @@ class ExtractorTests(unittest.TestCase):
             row=extract_file(p,"Localizable.strings")[0]
             self.assertEqual((row["key"],row["text"]),("welcome","Welcome, traveler!"))
 
+
+    def test_godot_translation_calls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=self.write(tmp,"dialogue.gd",'var line = tr("The gate is locked.")\\n')
+            rows=extract_file(p,"dialogue.gd")
+            self.assertEqual(rows[0]["text"],"The gate is locked.")
+
+    def test_godot_scene_ui_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=self.write(tmp,"menu.tscn",'[node name="StartButton"]\\ntext = "Start Adventure"\\ntooltip_text = "Begin a new game"\\n')
+            rows=extract_file(p,"menu.tscn")
+            self.assertEqual([r["text"] for r in rows],["Start Adventure","Begin a new game"])
+
     def test_folder_rejects_non_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
