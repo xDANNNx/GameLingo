@@ -41,7 +41,7 @@ class OCRTranslationWorker(QThread):
             try:
                 text = str(row[1]).strip()
                 score = float(row[2])
-                if text and score >= 0.45 and not re.search(r"[\u0600-\u06FF]", text):
+                if text and score >= 0.45 and (self.source_language.casefold() != "english" or not re.search(r"[\u0600-\u06FF]", text)):
                     lines.append(text)
             except (IndexError, TypeError, ValueError):
                 continue
@@ -91,7 +91,8 @@ class OCRTranslationWorker(QThread):
                         last_call = now
                         self.status.emit("Translating detected subtitle…")
                         translated = translate_batch(
-                            [candidate], self.api_key, self.model, self.game_context, timeout=25,\n                            source_language=self.source_language, target_language=self.target_language
+                            [candidate], self.api_key, self.model, self.game_context, timeout=25,
+                            source_language=self.source_language, target_language=self.target_language
                         )[0]
                         if translated and self._running:
                             last_translation = candidate
