@@ -11,7 +11,7 @@ class BinaryFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "MysteryGame.exe").write_bytes(
-                b"MZ" + b"\\x00" * 128 + b"UnityPlayer runtime bootstrap"
+                b"MZ" + b"\x00" * 128 + b"UnityPlayer runtime bootstrap"
             )
             result = detect_engine(root)
             self.assertEqual(result["engine"], "Unity")
@@ -21,7 +21,7 @@ class BinaryFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "game.dll").write_bytes(
-                b"MZ" + b"\\x00" * 128 + "Godot Engine v4".encode("utf-16le")
+                b"MZ" + b"\x00" * 128 + "Godot Engine v4".encode("utf-16le")
             )
             result = detect_engine(root)
             self.assertEqual(result["engine"], "Godot")
@@ -31,7 +31,7 @@ class BinaryFingerprintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "audio.dll").write_bytes(
-                b"MZ" + b"\\x00" * 128 + b"FMOD Studio Wwise Bink Steamworks"
+                b"MZ" + b"\x00" * 128 + b"FMOD Studio Wwise Bink Steamworks"
             )
             result = detect_engine(root)
             self.assertEqual(result["engine"], "Unknown / proprietary")
@@ -41,7 +41,7 @@ class BinaryFingerprintTests(unittest.TestCase):
             root = Path(tmp)
             for index in range(5):
                 (root / f"part{index}.dll").write_bytes(
-                    b"MZ" + b"\\x00" * 128 + b"Unreal Engine FEngineLoop"
+                    b"MZ" + b"\x00" * 128 + b"Unreal Engine FEngineLoop"
                 )
             result = scan_binary_fingerprints(root, max_files=2)
             self.assertLessEqual(sum(item["binary_signals"] for item in result), 4)
