@@ -7,7 +7,7 @@ from gamelingo.extractors import extract_file, extract_folder
 from gamelingo.translator import translate_batch
 from gamelingo.discovery import _engine_for, discover_games
 from gamelingo.adapters import profile_for
-from gamelingo.patcher import create_json_patch, restore_patch
+from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.unity_adapter import extract_unity_text_assets
 
 
@@ -187,6 +187,44 @@ class PatcherTests(unittest.TestCase):
             manifest.write_text(json.dumps({"game_root":str(game),"changes":[{"file":"strings.json","backup":str(outside)}]}),encoding="utf-8")
             with self.assertRaisesRegex(ValueError,"outside its own backup folder"):
                 restore_patch(manifest)
+
+
+    def test_srt_patch_preserves_timing_and_restores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"game"
+            root.mkdir()
+            file=root/"subtitles.srt"
+            original="1\\r\\n00:00:01,000 --> 00:00:02,000\\r\\nHello there!\\r\\n\\r\\n"
+            file.write_bytes(original.encode("utf-8"))
+            records=[{"file":"subtitles.srt","key":"subtitle:0","text":"Hello there!"}]
+            manifest=create_subtitle_patch(root,records,{0:"مرحباً بك!"})
+            changed=file.read_text(encoding="utf-8")
+            self.assertIn("00:00:01,000 --> 00:00:02,000",changed)
+            self.assertIn("مرحباً بك!",changed)
+            restore_patch(manifest["manifest_path"])
+            self.assertEqual(file.read_bytes(),original.encode("utf-8"))
+
+    def test_srt_patch_skips_changed_source_without_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            file=root/"subtitles.srt"
+            file.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nDifferent text\\n",encoding="utf-8")
+            before=file.read_bytes()
+            records=[{"file":"subtitles.srt","key":"subtitle:0","text":"Original text"}]
+            with self.assertRaisesRegex(ValueError,"No plain-text SRT/VTT"):
+                create_subtitle_patch(root,records,{0:"النص المترجم"})
+            self.assertEqual(file.read_bytes(),before)
+
+    def test_vtt_markup_is_not_rewritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            file=root/"subtitles.vtt"
+            original="WEBVTT\\n\\n00:00:01.000 --> 00:00:02.000\\n<i>Hello there</i>\\n"
+            file.write_text(original,encoding="utf-8")
+            records=[{"file":"subtitles.vtt","key":"subtitle:1","text":"<i>Hello there</i>"}]
+            with self.assertRaisesRegex(ValueError,"No plain-text SRT/VTT"):
+                create_subtitle_patch(root,records,{0:"مرحباً"})
+            self.assertEqual(file.read_text(encoding="utf-8"),original)
 
     def test_mismatched_source_never_overwrites(self):
         with tempfile.TemporaryDirectory() as tmp:
