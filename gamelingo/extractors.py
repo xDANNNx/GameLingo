@@ -7,7 +7,7 @@ import re
 import tomllib
 import xml.etree.ElementTree as ET
 
-EXTS={".txt",".srt",".vtt",".ass",".ssa",".csv",".tsv",".json",".xml",".ini",".po",".yaml",".yml",".loc",".strings",".properties",".toml",".rpy"}
+EXTS={".txt",".srt",".vtt",".ass",".ssa",".csv",".tsv",".json",".xml",".ini",".po",".yaml",".yml",".loc",".strings",".properties",".toml",".rpy",".gd",".tres",".tscn"}
 MAX_FILE_SIZE=4_000_000
 MAX_ROWS=20_000
 SKIP_DIRS={".git","__pycache__","node_modules","binaries","crashreports","logs","shadercache",".gamelingo-backups"}
@@ -98,6 +98,27 @@ def _extract_strings(raw,relative,rows):
         add(rows,relative,key,value)
 
 
+
+def _extract_godot_source(raw,relative,rows,ext):
+    """Extract only explicit Godot translation calls and common UI text properties."""
+    if ext == ".gd":
+        pattern=re.compile(r'\\btr(?:_n)?\\s*\\(\\s*("(?:\\\\.|[^"\\\\])*")',re.M)
+    else:
+        pattern=re.compile(
+            r'^\\s*(text|dialog_text|title|description|placeholder_text|tooltip_text|'
+            r'bbcode_text|hint_tooltip)\\s*=\\s*("(?:\\\\.|[^"\\\\])*")',
+            re.M|re.I,
+        )
+    for index,match in enumerate(pattern.finditer(raw)):
+        try:
+            value=ast.literal_eval(match.group(1) if ext==".gd" else match.group(2))
+        except (SyntaxError,ValueError):
+            continue
+        line=raw.count("\\n",0,match.start())+1
+        key=f"godot:{line}:{index}"
+        add(rows,relative,key,value)
+
+
 def extract_file(path:Path,relative:str):
     path=Path(path)
     if path.stat().st_size>MAX_FILE_SIZE:
@@ -145,7 +166,7 @@ def extract_file(path:Path,relative:str):
                 add(rows,relative,k,v)
         except (tomllib.TOMLDecodeError,TypeError):
             pass
-    elif ext==".rpy":
+    elif ext in {".gd",".tres",".tscn"}:\n        _extract_godot_source(raw,relative,rows,ext)\n    elif ext==".rpy":
         ignored=("define ","default ","image ","play ","stop ","label ","python:","if ","elif ","else:","jump ","call ","return","scene ","show ","hide ","window ","screen ","style ")
         for i,line in enumerate(raw.splitlines()):
             s=line.strip()
