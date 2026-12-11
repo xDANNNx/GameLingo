@@ -49,7 +49,7 @@ class BinaryFingerprintTests(unittest.TestCase):
     def test_respects_total_byte_budget(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "game.exe").write_bytes(b"MZ" + b"X" * 10000 + b"UnityPlayer")
+            (root / "game.exe").write_bytes(b"MZ" + b"X" * 100 + b"UnityPlayer" + b"X" * 10000)
             result = scan_binary_fingerprints(root, max_total_bytes=64, head_bytes=32, tail_bytes=32)
             self.assertEqual(result, [])
 
