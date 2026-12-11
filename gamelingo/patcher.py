@@ -64,6 +64,8 @@ def create_json_patch(game_root, records, translations, backup_root=None):
     manifest={"app":"GameLingo","created_utc":datetime.now(timezone.utc).isoformat(),"game_root":str(root),"changes":changes}
     session.mkdir(parents=True,exist_ok=True)
     (session/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
+    manifest["manifest_path"]=str(session/"manifest.json")
+    (session/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     return manifest
 
 
