@@ -92,11 +92,12 @@ def _extract_strings(sample: bytes) -> set[str]:
 def scan_binary_fingerprints(
     root: Path,
     *,
-    max_files: int = 32,
+    max_files: int = 24,
     max_depth: int = 7,
-    max_total_bytes: int = 64 * 1024 * 1024,
-    head_bytes: int = 2 * 1024 * 1024,
-    tail_bytes: int = 512 * 1024,
+    max_inventory_files: int = 30000,
+    max_total_bytes: int = 16 * 1024 * 1024,
+    head_bytes: int = 1024 * 1024,
+    tail_bytes: int = 256 * 1024,
 ) -> list[dict]:
     """Return engine candidates from bounded ASCII/UTF-16LE binary strings.
 
@@ -113,6 +114,7 @@ def scan_binary_fingerprints(
         return []
 
     binaries = []
+    inspected_files = 0
     for current, dirs, files in os.walk(root, followlinks=False):
         rel_dir = Path(current).relative_to(root)
         if len(rel_dir.parts) >= max_depth:
@@ -123,6 +125,9 @@ def scan_binary_fingerprints(
             and not (Path(current) / name).is_symlink()
         ]
         for filename in files:
+            inspected_files += 1
+            if inspected_files > max_inventory_files:
+                break
             path = Path(current) / filename
             if path.suffix.casefold() not in BINARY_SUFFIXES or path.is_symlink():
                 continue
@@ -135,6 +140,8 @@ def scan_binary_fingerprints(
             rel = path.relative_to(root).as_posix()
             priority = 0 if path.suffix.casefold() == ".exe" else 1
             binaries.append((priority, rel.casefold(), path, rel))
+        if inspected_files > max_inventory_files:
+            break
     binaries.sort(key=lambda item: (item[0], item[1]))
 
     budget = max_total_bytes
