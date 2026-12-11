@@ -37,13 +37,13 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo")
+        self.setWindowTitle("GameLingo 0.1.0")
         self.resize(1120,760); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.1.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
