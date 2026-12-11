@@ -278,7 +278,7 @@ class Window(QMainWindow):
         if not tool: return
         pck,_=QFileDialog.getOpenFileName(self,"Select a Godot PCK archive",str(self.game_path),"Godot PCK (*.pck)")
         if not pck: return
-        output=QFileDialog.getExistingDirectory(self,"Choose an extraction folder outside the game installation")
+        output=QFileDialog.getExistingDirectory(self,"Choose an empty extraction folder outside the game installation")
         if not output: return
         self.status.setText("Godot RE Tools is extracting the PCK. The original archive will not be changed…")
         self.run_task(extract_godot_pck,self.game_path,pck,tool,output,
