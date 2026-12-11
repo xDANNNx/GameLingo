@@ -38,12 +38,19 @@ def inspect_capabilities(root, engine):
     root=Path(root)
     profile=profile_for(engine)
     seen=set()
+    skipped={".git","__pycache__","node_modules","binaries","crashreports","logs","shadercache",".gamelingo-backups"}
+    visited=0
     try:
-        for p in root.rglob("*"):
-            if p.is_file():
-                suffix=p.suffix.lower()
+        import os
+        for current,dirs,files in os.walk(root,followlinks=False):
+            dirs[:]=[d for d in dirs if d.lower() not in skipped and not (Path(current)/d).is_symlink()]
+            for filename in files:
+                suffix=Path(filename).suffix.lower()
                 if suffix in profile["readable"] or suffix in profile["packed"]:
                     seen.add(suffix)
+            visited+=1
+            if visited>=12000:
+                break
     except (OSError,PermissionError):
         pass
     return {
