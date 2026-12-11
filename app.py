@@ -164,7 +164,7 @@ class Window(QMainWindow):
     def install_json(self):
         if not self.game_path or not self.records or not self.translations:
             QMessageBox.information(self,"No translations","Select a game, scan its text files, and translate them first."); return
-        supported=sum(1 for r in self.records if r["file"].lower().endswith(".json") and self.translations.get(self.records.index(r),""))
+        supported=sum(1 for i,r in enumerate(self.records) if r["file"].lower().endswith(".json") and self.translations.get(i,""))
         if not supported:
             QMessageBox.information(self,"No supported JSON entries","This build can directly patch loose JSON files only. Use the catalog/overlay for other formats."); return
         answer=QMessageBox.question(
