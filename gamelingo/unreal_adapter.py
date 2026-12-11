@@ -87,7 +87,10 @@ def extract_unreal_localization(game_root, extractor_path, output_dir,
     csv_files = sorted(p for p in output_dir.rglob("*.csv") if p.is_file())
     records = []
     for csv_file in csv_files:
-        records.extend(_read_locres_csv(csv_file, max_rows=MAX_ROWS - len(records)))
+        parsed = _read_locres_csv(csv_file, max_rows=MAX_ROWS - len(records))
+        for record in parsed:
+            record["unreal_game_root"] = str(game_root)
+        records.extend(parsed)
         if len(records) >= MAX_ROWS:
             break
     if not records:
@@ -161,7 +164,12 @@ def build_unreal_locres(extractor_path, records, translations, output_dir,
                         timeout=TIMEOUT_SECONDS):
     extractor = validate_extractor(extractor_path)
     output_dir = Path(output_dir).expanduser().resolve()
+    game_roots = {Path(r["unreal_game_root"]).resolve() for r in records if r.get("unreal_game_root")}
+    if any(output_dir == root or root in output_dir.parents for root in game_roots):
+        raise ValueError("Choose a LOCRES output folder outside the original game installation.")
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise ValueError("Choose an empty LOCRES output folder to avoid overwriting previous files.")
     csv_files = sorted({Path(r["unreal_csv"]).resolve() for r in records
                         if r.get("source_format") == "unreal_locres_csv" and r.get("unreal_csv")})
     outputs = []
