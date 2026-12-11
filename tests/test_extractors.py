@@ -223,7 +223,7 @@ class PatcherTests(unittest.TestCase):
             nl=chr(10)
             original="WEBVTT"+nl+nl+"intro-scene"+nl+"00:00:01.000 --> 00:00:02.000"+nl+"Welcome back!"+nl
             file.write_text(original,encoding="utf-8")
-            records=[{"file":"scene.vtt","key":"subtitle:2","text":"Welcome back!"}]
+            records=[{"file":"scene.vtt","key":"subtitle:1","text":"Welcome back!"}]
             manifest=create_subtitle_patch(root,records,{0:"أهلاً بعودتك!"})
             changed=file.read_text(encoding="utf-8")
             self.assertIn("intro-scene",changed)
