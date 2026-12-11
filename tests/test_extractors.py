@@ -11,6 +11,7 @@ from gamelingo.adapters import profile_for
 from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.unity_adapter import extract_unity_text_assets
 from gamelingo.unreal_adapter import extract_unreal_localization, build_unreal_locres
+from gamelingo.godot_adapter import extract_godot_pck
 
 
 class ExtractorTests(unittest.TestCase):
@@ -344,6 +345,64 @@ class UnrealAdapterTests(unittest.TestCase):
             }]
             with self.assertRaisesRegex(ValueError,"No translated Unreal"):
                 build_unreal_locres(tool,records,{0:"ترجمة"},root/"out")
+
+
+
+class GodotAdapterTests(unittest.TestCase):
+    def test_extracts_pck_into_external_folder_and_indexes_godot_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            pck=game/"data.pck"
+            pck.write_bytes(b"pck-fixture")
+            tool=root/"GDRE_Tools.exe"
+            tool.write_bytes(b"fixture executable")
+            output=root/"extracted"
+            def fake_run(command, **kwargs):
+                script=output/"scripts"
+                script.mkdir(parents=True)
+                (script/"dialogue.gd").write_text(
+                    'var line = tr("The bridge is broken.")\n',
+                    encoding="utf-8",
+                )
+                return Mock(returncode=0,stdout="PCK extracted",stderr="")
+            with patch("gamelingo.godot_adapter.subprocess.run",side_effect=fake_run) as run:
+                result=extract_godot_pck(game,pck,tool,output)
+            self.assertEqual(len(result["records"]),1)
+            row=result["records"][0]
+            self.assertEqual(row["text"],"The bridge is broken.")
+            self.assertEqual(row["source_format"],"godot_pck_extracted")
+            self.assertEqual(row["godot_internal_path"],"res://scripts/dialogue.gd")
+            command=run.call_args.args[0]
+            self.assertIn("--headless",command)
+            self.assertIn(f"--extract={pck.resolve()}",command)
+            self.assertIn(f"--output={output.resolve()}",command)
+            self.assertFalse(run.call_args.kwargs["shell"])
+
+    def test_rejects_godot_export_inside_game_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            pck=game/"data.pck"
+            pck.write_bytes(b"fixture")
+            tool=root/"GDRE_Tools.exe"
+            tool.write_bytes(b"fixture")
+            with self.assertRaisesRegex(ValueError,"outside the game installation"):
+                extract_godot_pck(game,pck,tool,game/"extract")
+
+    def test_rejects_pck_outside_selected_game(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            pck=root/"outside.pck"
+            pck.write_bytes(b"fixture")
+            tool=root/"GDRE_Tools.exe"
+            tool.write_bytes(b"fixture")
+            with self.assertRaisesRegex(ValueError,"located inside"):
+                extract_godot_pck(game,pck,tool,root/"out")
 
 
 
