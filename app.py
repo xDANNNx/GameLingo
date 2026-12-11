@@ -40,13 +40,13 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.2.0")
+        self.setWindowTitle("GameLingo 0.3.0")
         self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.2.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.3.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
@@ -96,7 +96,7 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Direct patching is currently limited to loose JSON text files with exact source matches. Originals are backed up before changes.")
+        note=QLabel("Unity TextAssets can be extracted into the translation catalog. Direct patching remains limited to loose JSON files; Unity bundles are read-only in this build.")
         note.setObjectName("muted"); layout.addWidget(note)
 
     def save_api_key(self):
