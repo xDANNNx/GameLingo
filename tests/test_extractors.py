@@ -61,13 +61,15 @@ class ExtractorTests(unittest.TestCase):
 
     def test_godot_translation_calls(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p=self.write(tmp,"dialogue.gd",'var line = tr("The gate is locked.")\\n')
+            source='var line = tr("The gate is locked.")' + "\n"
+            p=self.write(tmp,"dialogue.gd",source)
             rows=extract_file(p,"dialogue.gd")
             self.assertEqual(rows[0]["text"],"The gate is locked.")
 
     def test_godot_scene_ui_text(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p=self.write(tmp,"menu.tscn",'[node name="StartButton"]\\ntext = "Start Adventure"\\ntooltip_text = "Begin a new game"\\n')
+            source="\n".join(['[node name="StartButton"]','text = "Start Adventure"','tooltip_text = "Begin a new game"'])
+            p=self.write(tmp,"menu.tscn",source)
             rows=extract_file(p,"menu.tscn")
             self.assertEqual([r["text"] for r in rows],["Start Adventure","Begin a new game"])
 
