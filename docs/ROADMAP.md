@@ -3,6 +3,7 @@
 ## Milestone 1 — Desktop extraction and translation
 - [x] PySide6 desktop shell
 - [x] Unity / Unreal / Godot / Ren'Py heuristic detection
+- [x] 60+ engine/runtime path fingerprints with bounded ASCII/UTF-16LE binary-string evidence
 - [x] Common loose-text extraction
 - [x] Gemini contextual batch translation and response validation
 - [x] JSON / CSV catalog export
@@ -26,6 +27,7 @@
 - [ ] Godot PCK translation patching/repacking with engine-version validation
 - [ ] Ren'Py RPA/RPYC adapters
 - [ ] Adapter compatibility matrix and game-specific smoke tests
+- [ ] Optional PE import/metadata inspection for supported binary formats
 - [ ] Patch preview, conflict detection, restore and uninstall UI
 
 ## Milestone 4 — Live translation and release quality
