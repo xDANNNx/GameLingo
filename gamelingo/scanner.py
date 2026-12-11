@@ -1,7 +1,6 @@
 """Inspect a selected game directory and identify likely engine/file signatures."""
 from pathlib import Path
-import os
-from gamelingo.engine_detection import detect_engine
+from gamelingo.engine_detection import detect_engine, _collect_paths
 from gamelingo.adapters import inspect_capabilities
 
 TEXT_EXTS={".txt",".srt",".vtt",".ass",".ssa",".csv",".tsv",".json",".xml",".ini",".po",".yaml",".yml",".loc",".strings",".properties",".toml",".rpy",".tres",".tscn",".gd"}
@@ -13,15 +12,13 @@ def inspect_game(root:Path):
     root=Path(root)
     if not root.is_dir():
         raise ValueError("The selected game path is not a folder.")
-    detection=detect_engine(root)
+    # Reuse the same bounded inventory for classification and capability counts.
+    # This avoids a second unbounded full-tree traversal on large game drives.
+    paths=_collect_paths(root)
+    detection=detect_engine(root,paths=paths)
     engine=detection["engine"]
-    text_count=archive_count=0
-    for current,directories,files in os.walk(root,followlinks=False):
-        directories[:]=[d for d in directories if d.lower() not in SKIP_DIRS and not (Path(current)/d).is_symlink()]
-        for filename in files:
-            suffix=Path(filename).suffix.lower()
-            text_count += int(suffix in TEXT_EXTS)
-            archive_count += int(suffix in ARCHIVE_EXTS)
+    text_count=sum(Path(path).suffix.lower() in TEXT_EXTS for path in paths)
+    archive_count=sum(Path(path).suffix.lower() in ARCHIVE_EXTS for path in paths)
     capabilities=inspect_capabilities(root,engine)
     return {
         "name":root.name,"path":str(root),"engine":engine,
