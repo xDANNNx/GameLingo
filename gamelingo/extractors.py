@@ -143,13 +143,13 @@ def extract_file(path:Path,relative:str):
         except csv.Error:
             pass
     elif ext in {".srt",".vtt"}:
-        for i,block in enumerate(re.split(r"\\n\\s*\\n",raw)):
+        for i,block in enumerate(re.split(r"\n\s*\n",raw)):
             lines=[x.strip() for x in block.splitlines()]
             timestamp=next((j for j,line in enumerate(lines) if "-->" in line),None)
             if timestamp is not None:
                 lines=[line for line in lines[timestamp+1:] if line]
             else:
-                lines=[line for line in lines if line and not re.match(r"^(WEBVTT|NOTE)(\\s|$)",line,re.I)]
+                lines=[line for line in lines if line and not re.match(r"^(WEBVTT|NOTE)(\s|$)",line,re.I)]
             add(rows,relative,f"subtitle:{i}"," ".join(lines))
     elif ext in {".ass",".ssa"}:
         for i,line in enumerate(raw.splitlines()):
