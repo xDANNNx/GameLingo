@@ -31,7 +31,7 @@ Unity `TextAsset` extraction is available through **Extract Unity assets**. It i
 1. Download the Windows release of [UEExtractor](https://github.com/SolicenTEAM/UEExtractor) from its official Releases page. It is a separate MIT-licensed project and is **not bundled** with GameLingo.
 2. Install the .NET 10 runtime if the downloaded UEExtractor build requires it.
 3. In GameLingo, choose an Unreal game, click **Set UEExtractor tool**, and select `UEExtractor.exe`.
-4. Click **Extract Unreal archives**, choose an empty export folder outside the game directory, and optionally enter a known virtual localization path. Translate the extracted entries, review the Arabic column, then use **Build Unreal LOCRES** to generate `.locres` output.
+4. Click **Extract Unreal archives**, choose an empty export folder outside the game directory, and optionally enter a known virtual localization path. Translate the extracted entries, review the Arabic column, then use **Build Unreal LOCRES** to generate `.locres` output in a new, empty folder outside the game installation.
 
 UEExtractor may need an AES key or `.usmap` file for some games. GameLingo does not search for or download keys/mappings, and it does not alter the game's PAK/IoStore files. Always verify the target locale directory and engine compatibility before manually deploying a generated `.locres` file. UEExtractor documentation: [official README](https://github.com/SolicenTEAM/UEExtractor).
 
