@@ -3,7 +3,6 @@ from pathlib import Path
 import ast
 import csv
 import json
-import plistlib
 import re
 import tomllib
 import xml.etree.ElementTree as ET
@@ -89,7 +88,7 @@ def _extract_csv(raw,relative,rows,delimiter):
 
 def _extract_strings(raw,relative,rows):
     # Apple .strings text format: "key" = "value";
-    pattern=re.compile(r'"((?:\\.|[^"\\])*)"\\s*=\\s*"((?:\\.|[^"\\])*)"\\s*;',re.S)
+    pattern=re.compile(r'"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)"\s*;',re.S)
     for key,value in pattern.findall(raw):
         try:
             key=ast.literal_eval('"'+key+'"')
@@ -121,20 +120,20 @@ def extract_file(path:Path,relative:str):
             pass
     elif ext in {".csv",".tsv"}:
         try:
-            _extract_csv(raw,relative,rows,"\\t" if ext==".tsv" else ",")
+            _extract_csv(raw,relative,rows,"\t" if ext==".tsv" else ",")
         except csv.Error:
             pass
     elif ext in {".srt",".vtt"}:
-        for i,block in enumerate(re.split(r"\\n\\s*\\n",raw)):
+        for i,block in enumerate(re.split(r"\n\s*\n",raw)):
             lines=[x.strip() for x in block.splitlines()]
-            lines=[x for x in lines if x and not re.match(r"^(\\d+|[\\d:,. -]+-->.*|WEBVTT|NOTE)(\\s|$)",x,re.I)]
+            lines=[x for x in lines if x and not re.match(r"^(\d+|[\d:,. -]+-->.*|WEBVTT|NOTE)(\s|$)",x,re.I)]
             add(rows,relative,f"subtitle:{i}"," ".join(lines))
     elif ext in {".ass",".ssa"}:
         for i,line in enumerate(raw.splitlines()):
             if line.lower().startswith("dialogue:"):
                 parts=line.split(",",9)
                 if len(parts)==10:
-                    text=re.sub(r"\\{[^}]*\\}","",parts[9]).replace(r"\\N"," ")
+                    text=re.sub(r"\{[^}]*\}","",parts[9]).replace(r"\N"," ")
                     add(rows,relative,f"dialogue:{i}",text)
     elif ext==".po":
         _extract_po(raw,relative,rows)
@@ -152,7 +151,7 @@ def extract_file(path:Path,relative:str):
             s=line.strip()
             if not s or s.startswith("#") or s.startswith(ignored):
                 continue
-            match=re.match(r'^(?:[A-Za-z_][\\w]*\\s+)?(["\\'])(.*)\\1\\s*$',s)
+            match=re.match(r'^(?:[A-Za-z_][\w]*\s+)?(["\'])(.*)\1\s*$',s)
             if match:
                 value=match.group(2)
                 try:
