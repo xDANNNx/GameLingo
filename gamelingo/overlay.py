@@ -39,7 +39,7 @@ class OCRTranslationWorker(QThread):
             try:
                 text = str(row[1]).strip()
                 score = float(row[2])
-                if text and score >= 0.45 and not re.search(r"[\\u0600-\\u06FF]", text):
+                if text and score >= 0.45 and not re.search(r"[\u0600-\u06FF]", text):
                     lines.append(text)
             except (IndexError, TypeError, ValueError):
                 continue
