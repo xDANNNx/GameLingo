@@ -30,8 +30,7 @@ class OCRTranslationWorker(QThread):
     def stop(self):
         self._running = False
 
-    @staticmethod
-    def _read_lines(result):
+    def _read_lines(self, result):
         lines = []
         if not result:
             return lines
@@ -110,7 +109,7 @@ class OCRTranslationWorker(QThread):
 
 
 class SubtitleOverlay(QWidget):
-    def __init__(self):
+    def __init__(self, target_language="Arabic"):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -120,7 +119,7 @@ class SubtitleOverlay(QWidget):
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.label.setWordWrap(True)
         self.label.setTextFormat(Qt.TextFormat.PlainText)
-        self.label.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.label.setLayoutDirection(Qt.LayoutDirection.RightToLeft if str(target_language).casefold() == "arabic" else Qt.LayoutDirection.LeftToRight)
         self.label.setStyleSheet(
             "QLabel { color:#ffffff; background:rgba(9,13,25,220); "
             "border:1px solid rgba(151,125,255,210); border-radius:12px; "
