@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
  QLabel,QPushButton,QFileDialog,QLineEdit,QTableWidget,QTableWidgetItem,QHeaderView,
- QMessageBox,QProgressBar,QFrame,QFormLayout,QInputDialog,QGridLayout)
+ QMessageBox,QProgressBar,QFrame,QFormLayout,QInputDialog,QGridLayout,QComboBox)
 from gamelingo.scanner import inspect_game
 from gamelingo.discovery import discover_games
 from gamelingo.extractors import extract_folder
@@ -107,6 +107,11 @@ class Window(QMainWindow):
         save_key.clicked.connect(self.save_api_key)
         key_row.addWidget(save_key)
         sf.addRow("Gemini API key",key_row); sf.addRow("Model",self.model)
+        language_row=QHBoxLayout()
+        self.source_language=QComboBox(); self.source_language.addItems(["English","Arabic"])
+        self.target_language=QComboBox(); self.target_language.addItems(["Arabic","English"])
+        language_row.addWidget(self.source_language); language_row.addWidget(QLabel("→")); language_row.addWidget(self.target_language)
+        sf.addRow("Translation direction",language_row)
         live_row=QHBoxLayout()
         self.start_live=QPushButton("Start live subtitle translation")
         self.stop_live=QPushButton("Stop overlay"); self.stop_live.setEnabled(False)
@@ -119,7 +124,7 @@ class Window(QMainWindow):
         self.gdre_tool_label=QLabel("Optional Godot tool: not configured")
         self.gdre_tool_label.setObjectName("muted"); sf.addRow("Godot adapter",self.gdre_tool_label)
         layout.addWidget(settings)
-        self.table=QTableWidget(0,3); self.table.setHorizontalHeaderLabels(["File / key","Original","Arabic"])
+        self.table=QTableWidget(0,3); self.table.setHorizontalHeaderLabels(["File / key","Source","Translation"])
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
@@ -341,8 +346,14 @@ class Window(QMainWindow):
             QMessageBox.information(self,"No strings","Scan the game folder first."); return
         if not self.key.text().strip():
             QMessageBox.warning(self,"API key required","Create a Gemini API key and paste it above."); return
+        source=self.source_language.currentText()
+        target=self.target_language.currentText()
+        if source == target:
+            QMessageBox.warning(self,"Translation direction","Choose two different languages."); return
+        self.table.setHorizontalHeaderLabels(["File / key",source,target])
         texts=[r["text"] for r in self.records]
-        self.run_task(translate_batch,texts,self.key.text().strip(),self.model.text().strip(),self.game_info,callback=self.show_translations)
+        self.run_task(translate_batch,texts,self.key.text().strip(),self.model.text().strip(),
+                      self.game_info,90,source,target,callback=self.show_translations)
 
     def show_translations(self,values):
         if len(values)!=len(self.records):
@@ -416,7 +427,7 @@ class Window(QMainWindow):
             QMessageBox.warning(self,"API key required","Enter your Gemini API key before starting live translation."); return
         self.overlay=SubtitleOverlay()
         self.overlay.show()
-        self.ocr_worker=OCRTranslationWorker(self.key.text().strip(),self.model.text().strip(),self.game_info)
+        self.ocr_worker=OCRTranslationWorker(self.key.text().strip(),self.model.text().strip(),self.game_info,\n                                            source_language=self.source_language.currentText(),\n                                            target_language=self.target_language.currentText())
         self.ocr_worker.translated.connect(self.overlay.set_translation)
         self.ocr_worker.status.connect(self.status.setText)
         self.ocr_worker.failed.connect(self.on_error)
