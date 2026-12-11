@@ -3,6 +3,15 @@ import json
 import re
 import time
 import requests
+from collections import Counter
+
+PLACEHOLDER_RE = re.compile(
+    r"\\{\\{[^{}]+\\}\\}|\\{[^{}]+\\}|%(?:\\d+\\$)?[-+#0 ]*(?:\\d+|\\*)?(?:\\.\\d+)?[hlLzjt]*[a-zA-Z%]|\\[[A-Za-z0-9_./:-]+\\]|<[^>\\r\\n]+>|\\\\(?:[A-Za-z]+|[nrt])"
+)
+
+
+def _protected_tokens(value):
+    return Counter(PLACEHOLDER_RE.findall(str(value)))
 
 
 def _response_json(response):
@@ -21,7 +30,7 @@ def _response_json(response):
         raise RuntimeError(f"Gemini returned invalid JSON: {text[:300]}") from exc
 
 
-def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None, timeout=90):
+def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None, timeout=90, source_language="English", target_language="Arabic"):
     if not api_key or not api_key.strip():
         raise ValueError("Gemini API key is missing.")
     if not texts:
@@ -29,6 +38,12 @@ def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None,
     model = (model or "gemini-2.5-flash").strip()
     if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
         raise ValueError("Invalid Gemini model name.")
+    source_language = str(source_language or "").strip()
+    target_language = str(target_language or "").strip()
+    if not source_language or not target_language:
+        raise ValueError("Source and target languages are required.")
+    if source_language.casefold() == target_language.casefold():
+        raise ValueError("Source and target languages must be different.")
     context = game_context or {}
     output = [""] * len(texts)
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -38,8 +53,8 @@ def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None,
         batch = texts[start:start + 20]
         items = [{"id": i, "text": str(value)} for i, value in enumerate(batch)]
         prompt = (
-            "You are an expert video-game localization translator translating English into natural, "
-            "fluent Modern Standard Arabic. Do not translate mechanically. Infer meaning from context, "
+            f"You are an expert video-game localization translator translating from {source_language} into {target_language}. "
+            "Use natural, fluent language appropriate for the target. Do not translate mechanically. Infer meaning from context, "
             "keep character voice, tone, humor, and terminology consistent. Translate UI labels concisely. "
             "Preserve character/product/place names unless they have an established Arabic rendering. "
             "Do not translate placeholders ({0}, %s, {player}), control tokens, variables, or markup. "
@@ -92,6 +107,15 @@ def translate_batch(texts, api_key, model="gemini-2.5-flash", game_context=None,
             translation = item.get("translation")
             if not isinstance(translation, str) or not translation.strip():
                 raise RuntimeError(f"Gemini returned an empty translation for entry {idx}.")
+            expected_tokens = _protected_tokens(batch[idx])
+            actual_tokens = _protected_tokens(translation)
+            if expected_tokens != actual_tokens:
+                missing = list((expected_tokens - actual_tokens).elements())
+                extra = list((actual_tokens - expected_tokens).elements())
+                raise RuntimeError(
+                    f"Gemini changed protected placeholders in entry {idx}. "
+                    f"Missing: {missing}; unexpected: {extra}. Review the entry and retry."
+                )
             seen.add(idx)
             output[start + idx] = translation.strip()
         if len(seen) != len(batch):
