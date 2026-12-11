@@ -137,7 +137,9 @@ class Window(QMainWindow):
     def stop_overlay(self):
         if self.ocr_worker and self.ocr_worker.isRunning():
             self.ocr_worker.stop()
-            self.ocr_worker.wait(4000)
+            self.stop_live.setEnabled(False)
+            self.status.setText("Stopping after the current translation request…")
+            return
         self.overlay_stopped()
 
     def overlay_stopped(self):
@@ -161,7 +163,7 @@ class Window(QMainWindow):
 
     def closeEvent(self,event):
         if self.ocr_worker and self.ocr_worker.isRunning():
-            self.ocr_worker.stop(); self.ocr_worker.wait(4000)
+            self.ocr_worker.stop(); self.ocr_worker.wait(40000)
         event.accept()
 
 def main():
