@@ -4,6 +4,7 @@ The worker captures only the lower portion of the primary display, stabilizes OC
 text across consecutive frames, and translates each new subtitle once.
 """
 import time
+import re
 import numpy as np
 import mss
 from PySide6.QtCore import QThread, Signal, Qt
@@ -38,7 +39,7 @@ class OCRTranslationWorker(QThread):
             try:
                 text = str(row[1]).strip()
                 score = float(row[2])
-                if text and score >= 0.45:
+                if text and score >= 0.45 and not re.search(r"[\\u0600-\\u06FF]", text):
                     lines.append(text)
             except (IndexError, TypeError, ValueError):
                 continue
@@ -112,7 +113,7 @@ class SubtitleOverlay(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, True)
-        self.label = QLabel("GameLingo — waiting for subtitles…")
+        self.label = QLabel("")
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.label.setWordWrap(True)
         self.label.setTextFormat(Qt.TextFormat.PlainText)
