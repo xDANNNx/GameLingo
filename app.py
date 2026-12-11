@@ -12,6 +12,7 @@ from gamelingo.unity_adapter import extract_unity_text_assets
 from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
 from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
+from gamelingo.unreal_adapter import extract_unreal_localization, build_unreal_locres
 from gamelingo.overlay import OCRTranslationWorker, SubtitleOverlay
 
 STYLE = """
@@ -41,13 +42,14 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.4.0")
+        self.setWindowTitle("GameLingo 0.5.0")
         self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
+        self.unreal_extractor_path=None; self.unreal_csv_files=[]
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.4.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.5.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
@@ -69,7 +71,16 @@ class Window(QMainWindow):
         ]
         for label,fn in actions:
             b=QPushButton(label); b.clicked.connect(fn); row.addWidget(b)
-        p.addLayout(row); layout.addWidget(panel)
+        p.addLayout(row)
+        unreal_row=QHBoxLayout()
+        unreal_actions=[
+            ("Set UEExtractor tool",self.set_unreal_tool),
+            ("Extract Unreal archives",self.extract_unreal_archives),
+            ("Build Unreal LOCRES",self.build_unreal_translations),
+        ]
+        for label,fn in unreal_actions:
+            b=QPushButton(label); b.clicked.connect(fn); unreal_row.addWidget(b)
+        p.addLayout(unreal_row); layout.addWidget(panel)
         settings=QFrame(); settings.setObjectName("panel"); sf=QFormLayout(settings)
         self.key=QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("Gemini API key — used only on this device")
         self.model=QLineEdit("gemini-2.5-flash")
@@ -92,6 +103,8 @@ class Window(QMainWindow):
         live_row.addWidget(self.start_live); live_row.addWidget(self.stop_live)
         sf.addRow("In-game overlay",live_row)
         self.status=QLabel("Ready"); self.status.setObjectName("muted"); sf.addRow("Status",self.status)
+        self.unreal_tool_label=QLabel("Optional Unreal tool: not configured")
+        self.unreal_tool_label.setObjectName("muted"); sf.addRow("Unreal adapter",self.unreal_tool_label)
         layout.addWidget(settings)
         self.table=QTableWidget(0,3); self.table.setHorizontalHeaderLabels(["File / key","Original","Arabic"])
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeToContents)
@@ -99,7 +112,7 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Unity TextAssets can be extracted into the translation catalog. Direct patching supports loose JSON and plain-text SRT/VTT cues; Unity bundles remain read-only in this build.")
+        note=QLabel("Unreal archive support uses the separately downloaded UEExtractor tool. GameLingo can extract localization CSV and build .locres output; it does not rewrite PAK/IoStore archives. Unity bundles remain read-only.")
         note.setObjectName("muted"); layout.addWidget(note)
 
     def save_api_key(self):
@@ -158,6 +171,76 @@ class Window(QMainWindow):
         self.progress.setValue(10)
         self.task=Task(fn,*args); self.task.done.connect(callback or self.on_error)
         self.task.failed.connect(self.on_error); self.task.start()
+
+    def set_unreal_tool(self):
+        path,_=QFileDialog.getOpenFileName(self,"Select UEExtractor.exe","","UEExtractor (UEExtractor.exe)")
+        if not path: return
+        if Path(path).name.lower()!="ueextractor.exe":
+            QMessageBox.warning(self,"Invalid tool","Select the official UEExtractor.exe file.")
+            return
+        self.unreal_extractor_path=path
+        self.unreal_tool_label.setText(f"Configured: {Path(path).parent}")
+        self.status.setText("UEExtractor configured. The tool is optional and is not bundled with GameLingo.")
+
+    def _ensure_unreal_tool(self):
+        if self.unreal_extractor_path and Path(self.unreal_extractor_path).is_file():
+            return self.unreal_extractor_path
+        self.set_unreal_tool()
+        return self.unreal_extractor_path
+
+    def extract_unreal_archives(self):
+        if not self.game_path:
+            QMessageBox.information(self,"Game folder","Choose or discover an Unreal game folder first."); return
+        if self.game_info.get("engine")!="Unreal Engine":
+            QMessageBox.information(self,"Unreal game required","Select a game detected as Unreal Engine before using this adapter."); return
+        tool=self._ensure_unreal_tool()
+        if not tool: return
+        output=QFileDialog.getExistingDirectory(self,"Choose an export folder outside the game installation")
+        if not output: return
+        path_filter,ok=QInputDialog.getText(self,"Optional localization path filter",
+            "Virtual archive path filter (leave empty to scan all supported localization data):")
+        if not ok: return
+        self.status.setText("UEExtractor is scanning Unreal PAK/IoStore localization. Original game archives will not be changed…")
+        self.run_task(extract_unreal_localization,self.game_path,tool,output,path_filter,
+                      callback=self.show_unreal_records)
+
+    def show_unreal_records(self,result):
+        records=result.get("records",[])
+        self.unreal_csv_files=result.get("csv_files",[])
+        self.show_records(records)
+        self.status.setText(
+            f"Extracted {len(records)} Unreal localization entries from {len(self.unreal_csv_files)} CSV file(s). "
+            f"Export: {result.get('output_dir','')}. Translate, review, then build LOCRES output."
+        )
+
+    def build_unreal_translations(self):
+        if not self.records or not self.translations or not any(r.get("source_format")=="unreal_locres_csv" for r in self.records):
+            QMessageBox.information(self,"No Unreal translations","Extract Unreal localization, translate the entries, and review the Arabic column first."); return
+        tool=self._ensure_unreal_tool()
+        if not tool: return
+        output=QFileDialog.getExistingDirectory(self,"Choose folder for translated CSV and LOCRES output")
+        if not output: return
+        translated=sum(1 for i,r in enumerate(self.records)
+                       if r.get("source_format")=="unreal_locres_csv" and self.translations.get(i,"").strip())
+        answer=QMessageBox.question(self,"Build Unreal LOCRES",
+            f"Build LOCRES output for up to {translated} translated entries?\n\n"
+            "This creates translated CSV and .locres files in the selected output folder. "
+            "It does not overwrite PAK/IoStore archives or install files into the game. Continue?",
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+        if answer!=QMessageBox.StandardButton.Yes: return
+        self.status.setText("Building translated Unreal LOCRES files…")
+        self.run_task(build_unreal_locres,tool,self.records,self.translations,output,
+                      callback=self.show_unreal_outputs)
+
+    def show_unreal_outputs(self,outputs):
+        self.progress.setValue(100)
+        lines=[]
+        for item in outputs:
+            lines.append(f"{Path(item['locres']).name}  ·  {item['size']:,} bytes")
+        self.status.setText(f"Built {len(outputs)} Unreal LOCRES file(s). They are export artifacts, not installed into the game.")
+        QMessageBox.information(self,"Unreal LOCRES generated",
+            "Generated files:\n\n"+"\n".join(lines)+"\n\n"
+            "Next: place each file in the matching target-language Localization folder only after verifying the game's culture path and engine compatibility. Keep the original files backed up.")
 
     def scan(self):
         if not self.game_path:
@@ -253,7 +336,7 @@ class Window(QMainWindow):
     def restore_game_backup(self):
         manifest,_=QFileDialog.getOpenFileName(self,"Select GameLingo backup manifest","","GameLingo manifest (manifest.json)")
         if not manifest: return
-        answer=QMessageBox.question(self,"Restore original files","This will replace the currently patched JSON files with the exact backups. Continue?",QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+        answer=QMessageBox.question(self,"Restore original files","This will restore the exact backed-up JSON and subtitle files. Continue?",QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
         if answer!=QMessageBox.StandardButton.Yes: return
         try:
             restored=restore_patch(manifest)
