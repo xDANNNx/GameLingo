@@ -43,14 +43,14 @@ class Task(QThread):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("GameLingo 0.6.0")
+        self.setWindowTitle("GameLingo 0.7.0")
         self.resize(1180,790); self.setMinimumSize(900,620)
         self.game_path=None; self.game_info={}; self.records=[]; self.translations={}
         self.unreal_extractor_path=None; self.unreal_csv_files=[]; self.gdre_tool_path=None
         self.task=None; self.ocr_worker=None; self.overlay=None
         root=QWidget(); self.setCentralWidget(root)
         layout=QVBoxLayout(root); layout.setContentsMargins(26,22,26,22); layout.setSpacing(14)
-        brand=QLabel("◈  GameLingo  ·  0.6.0"); brand.setObjectName("brand"); layout.addWidget(brand)
+        brand=QLabel("◈  GameLingo  ·  0.7.0"); brand.setObjectName("brand"); layout.addWidget(brand)
         subtitle=QLabel("GAME LOCALIZATION STUDIO  ·  WINDOWS 10 / 11")
         subtitle.setObjectName("muted"); layout.addWidget(subtitle)
         panel=QFrame(); panel.setObjectName("panel"); p=QVBoxLayout(panel); p.setContentsMargins(18,16,18,16)
@@ -125,7 +125,7 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Unreal uses optional UEExtractor for CSV and LOCRES output; Godot uses optional Godot RE Tools for read-only PCK extraction. Neither adapter overwrites the original game archives. Unity bundles remain read-only.")
+        note=QLabel("Engine detection now uses a broad evidence-based fingerprint registry. A match identifies likely technology, not guaranteed translation compatibility; proprietary and modified engines may remain unknown.")
         note.setObjectName("muted"); layout.addWidget(note)
 
     def save_api_key(self):
@@ -146,9 +146,21 @@ class Window(QMainWindow):
             self.game_info.update(extra)
         self.game_label.setText(self.game_info.get("name",self.game_path.name))
         exe=self.game_info.get("executable") or "not identified"
+        confidence=self.game_info.get("engine_confidence",0)
+        evidence=self.game_info.get("engine_evidence",[])
+        candidates=self.game_info.get("engine_candidates",[])
+        confidence_text=f"{confidence}% confidence" if confidence else "no reliable fingerprint"
+        evidence_text=", ".join(evidence[:4]) if evidence else "No known engine signature found"
+        alternatives=", ".join(
+            f"{item['engine']} ({item['confidence']}%)"
+            for item in candidates[1:4]
+        )
         self.engine_label.setText(
-            f"Engine: {self.game_info['engine']}  ·  Text candidates: {self.game_info['text_files']}  ·  "
-            f"Archives: {self.game_info['archives']}  ·  EXE: {Path(exe).name if exe!='not identified' else exe}"
+            f"Engine: {self.game_info['engine']} · {confidence_text}\n"
+            f"Evidence: {evidence_text}\n"
+            f"Other matches: {alternatives or 'none'}\n"
+            f"Text candidates: {self.game_info['text_files']} · Archives: {self.game_info['archives']} · "
+            f"EXE: {Path(exe).name if exe!='not identified' else exe}"
         )
         self.records=[]; self.translations={}; self.table.setRowCount(0)
 
