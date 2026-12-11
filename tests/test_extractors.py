@@ -29,6 +29,16 @@ class ExtractorTests(unittest.TestCase):
             p=self.write(tmp,"scene.srt","1\n00:00:01,000 --> 00:00:02,000\nHello there!\n")
             self.assertEqual(extract_file(p,"scene.srt")[0]["text"],"Hello there!")
 
+
+    def test_vtt_cue_identifier_is_not_extracted_as_dialogue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            nl=chr(10)
+            source="WEBVTT"+nl+nl+"intro-scene"+nl+"00:00:01.000 --> 00:00:02.000"+nl+"Welcome back!"+nl
+            p=self.write(tmp,"scene.vtt",source)
+            rows=extract_file(p,"scene.vtt")
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["text"],"Welcome back!")
+
     def test_po_msgid(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=self.write(tmp,"game.po",'msgid "Hello there"\nmsgstr ""\n')
@@ -204,6 +214,23 @@ class PatcherTests(unittest.TestCase):
             self.assertIn("مرحباً بك!",changed)
             restore_patch(manifest["manifest_path"])
             self.assertEqual(file.read_bytes(),original.encode("utf-8"))
+
+
+    def test_vtt_cue_identifier_is_preserved_when_patching(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            file=root/"scene.vtt"
+            nl=chr(10)
+            original="WEBVTT"+nl+nl+"intro-scene"+nl+"00:00:01.000 --> 00:00:02.000"+nl+"Welcome back!"+nl
+            file.write_text(original,encoding="utf-8")
+            records=[{"file":"scene.vtt","key":"subtitle:2","text":"Welcome back!"}]
+            manifest=create_subtitle_patch(root,records,{0:"أهلاً بعودتك!"})
+            changed=file.read_text(encoding="utf-8")
+            self.assertIn("intro-scene",changed)
+            self.assertIn("00:00:01.000 --> 00:00:02.000",changed)
+            self.assertIn("أهلاً بعودتك!",changed)
+            restore_patch(manifest["manifest_path"])
+            self.assertEqual(file.read_text(encoding="utf-8"),original)
 
     def test_srt_patch_skips_changed_source_without_writing(self):
         with tempfile.TemporaryDirectory() as tmp:
