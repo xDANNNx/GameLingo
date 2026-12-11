@@ -2,25 +2,38 @@
 
 **An independent game-localization assistant for Windows 10 and Windows 11.**
 
-GameLingo helps players and localization contributors inspect game folders, extract readable dialogue and UI strings, translate text with game-aware AI prompts, review Arabic output, and export non-destructive translation catalogs.
+GameLingo discovers likely game installations, including manually copied games outside Steam or other launchers; inspects engine and file signatures; extracts readable strings; translates them with game-aware AI; and provides reversible patching for a narrowly supported loose-file format.
 
-## Implemented in the current build
+## Implemented
 
-- Desktop interface built with PySide6.
-- Heuristic detection for Unity, Unreal Engine, Godot, and Ren'Py.
-- Text extraction from JSON, XML, SRT, VTT, ASS/SSA, PO, Ren'Py RPY, INI, properties, TOML, YAML, CSV/TSV, and plain text.
-- Gemini batch translation with placeholder/markup preservation instructions, response validation, and retry handling for transient API errors.
-- Live OCR subtitle mode using RapidOCR and MSS screen capture. It samples the lower 48% of the primary display, stabilizes detected text across frames, translates new text, and displays Arabic in an always-on-top overlay.
+- PySide6 desktop application.
+- Manual game discovery from a user-selected drive/folder, common game directories, and Windows uninstall registry entries.
+- Candidate executable detection without requiring Steam, Epic, GOG, or another launcher.
+- Heuristic engine identification for Unity, Unreal Engine, Godot, and Ren'Py.
+- Engine-aware readable/packed format inventory.
+- Text extraction from JSON, XML, SRT, VTT, ASS/SSA, PO, Ren'Py RPY, INI, properties, TOML, CSV/TSV, and plain text.
+- Gemini contextual batch translation with response validation and retry handling.
+- Reversible direct patching for loose JSON string entries only when extracted source text still matches exactly. Timestamped backups and a manifest are created.
+- Live OCR subtitle overlay using RapidOCR and MSS.
 - JSON and CSV translation-catalog export.
 
-## Important limitations
+## Direct game modification: supported scope
 
-- Live OCR currently scans a fixed lower-screen region; it does **not** yet locate every game's subtitle region automatically. It may also read unrelated HUD text, and games using exclusive fullscreen or protected capture paths may not be capturable.
-- OCR translation uses a user-provided Gemini API key and therefore requires an internet connection. Google controls model availability, quotas, and pricing; a permanently free or unlimited API tier is not guaranteed.
-- Unity/Unreal engine detection does not mean proprietary binary containers can be unpacked. Game-specific adapters are still required for Unity serialized assets, Unreal PAK/IoStore/LOCRES, Godot PCK, and other packed formats.
-- Exported catalogs are not automatically installable into every game. No game files are patched or overwritten by this version.
-- Offline translation, a persistent translation memory, game-specific patch writers, and installer signing are not yet implemented.
-- GameLingo does not inject into game processes, bypass DRM, or redistribute copyrighted game assets or fan translation patches.
+Direct in-place translation is currently **limited to loose JSON files**. GameLingo backs up each original file before writing and records a restoration manifest. If the original text no longer matches, the entry is skipped; unsupported formats are never rewritten.
+
+The app does not yet install translations directly into Unity serialized assets/AssetBundles, Unreal PAK/IoStore/LOCRES, Godot PCK, Ren'Py RPA/RPYC, proprietary archives, or encrypted/compressed game containers. Those require engine/version-specific adapters and format validation. Detection of an archive is not the same as support for extracting or rewriting it.
+
+## Discovery limitations
+
+The discovery scan is bounded to avoid an unresponsive full-disk crawl. It checks a user-selected folder/drive, common install locations, and Windows uninstall records. It may miss games stored in unusual protected folders or inside deeply nested custom directories. Use Choose folder for any missed installation.
+
+## Live overlay limitations
+
+OCR currently samples a fixed lower-screen region. Automatic subtitle-region calibration, robust multi-monitor selection, overlay self-capture suppression, and exclusive-fullscreen validation remain in progress. OCR overlay is a fallback for games whose text cannot safely be patched.
+
+## Translation provider
+
+Gemini translation requires the user's API key and internet access. Model availability, quotas, and pricing are controlled by Google; unlimited free use is not guaranteed.
 
 ## Run from source
 
@@ -28,22 +41,20 @@ Python 3.11 is recommended.
 
 ```powershell
 py -3.11 -m venv .venv
-.venv\Scripts\activate
+.venv\\Scripts\\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python app.py
 ```
 
-Enter a Gemini API key in the application before using either file translation or live OCR. Do not commit API keys to the repository.
+## Build
 
-## Build on Windows
+Run BUILD_WINDOWS.bat or use GitHub Actions. The workflow runs compilation and unit tests before creating a portable Windows x64 artifact.
 
-Run `BUILD_WINDOWS.bat` or use the GitHub Actions workflow. The workflow runs unit tests before creating a Windows x64 build artifact.
+## Safety
 
-## Development
-
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+GameLingo does not bypass DRM, inject into protected game processes, or redistribute proprietary game assets or fan translation patches. Back up saves separately. Use direct patching only on supported loose text files and retain the generated backup manifest.
 
 ## License
 
-GameLingo source code is licensed under the MIT License. Third-party dependencies and optional integrations retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GameLingo source code is licensed under MIT. Third-party dependencies retain their own licenses; see THIRD_PARTY_NOTICES.md.
