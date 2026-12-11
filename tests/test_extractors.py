@@ -251,7 +251,7 @@ class PatcherTests(unittest.TestCase):
             nl=chr(10)
             original="WEBVTT"+nl+nl+"00:00:01.000 --> 00:00:02.000"+nl+"<i>Hello there</i>"+nl
             file.write_text(original,encoding="utf-8")
-            records=[{"file":"subtitles.vtt","key":"subtitle:2","text":"<i>Hello there</i>"}]
+            records=[{"file":"subtitles.vtt","key":"subtitle:1","text":"<i>Hello there</i>"}]
             with self.assertRaisesRegex(ValueError,"No plain-text SRT/VTT"):
                 create_subtitle_patch(root,records,{0:"مرحباً"})
             self.assertEqual(file.read_text(encoding="utf-8"),original)
