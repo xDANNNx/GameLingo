@@ -87,6 +87,10 @@ def _engine_for(folder:Path, exe:Path|None=None):
         return "Unity"
     if "engine" in dirs and ("content" in dirs or "binaries" in dirs):
         return "Unreal Engine"
+    if "engine" in dirs and any(p.is_dir() and ((p/"Content").is_dir() or (p/"Binaries").is_dir()) for p in folder.iterdir()):
+        return "Unreal Engine"
+    if any(p.suffix.lower()==".uproject" for p in folder.iterdir() if p.is_file()):
+        return "Unreal Engine"
     if "project.godot" in names or any(n.endswith(".pck") for n in names):
         return "Godot"
     if any(n.endswith(".rpa") for n in names) or "renpy" in dirs:
@@ -107,11 +111,14 @@ def _candidate_exes(folder:Path):
         return []
     found=[]
     for p in files:
-        if not p.is_file() or p.suffix.lower()!=".exe" or NON_GAME_EXE.search(p.stem):
+        try:
+            if not p.is_file() or p.suffix.lower()!=".exe" or NON_GAME_EXE.search(p.stem):
+                continue
+            if p.stat().st_size<150_000:
+                continue
+            found.append(p)
+        except OSError:
             continue
-        if p.stat().st_size<150_000:
-            continue
-        found.append(p)
     return found
 
 
