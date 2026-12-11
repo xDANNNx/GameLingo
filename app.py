@@ -11,7 +11,7 @@ from gamelingo.extractors import extract_folder
 from gamelingo.unity_adapter import extract_unity_text_assets
 from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
-from gamelingo.patcher import create_json_patch, restore_patch
+from gamelingo.patcher import create_json_patch, create_subtitle_patch, restore_patch
 from gamelingo.overlay import OCRTranslationWorker, SubtitleOverlay
 
 STYLE = """
@@ -63,6 +63,7 @@ class Window(QMainWindow):
             ("Extract Unity assets",self.scan_unity_assets),
             ("Translate files",self.translate),
             ("Install JSON translation",self.install_json),
+            ("Install SRT/VTT subtitles",self.install_subtitles),
             ("Restore backup",self.restore_game_backup),
             ("Export catalog",self.export),
         ]
@@ -98,7 +99,7 @@ class Window(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.Stretch)
         layout.addWidget(self.table,1)
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setValue(0); layout.addWidget(self.progress)
-        note=QLabel("Unity TextAssets can be extracted into the translation catalog. Direct patching remains limited to loose JSON files; Unity bundles are read-only in this build.")
+        note=QLabel("Unity TextAssets can be extracted into the translation catalog. Direct patching supports loose JSON and plain-text SRT/VTT cues; Unity bundles remain read-only in this build.")
         note.setObjectName("muted"); layout.addWidget(note)
 
     def save_api_key(self):
@@ -221,6 +222,33 @@ class Window(QMainWindow):
             self.status.setText(f"Installed {sum(len(x['entries']) for x in manifest['changes'])} JSON translations. Backup created.")
             QMessageBox.information(self,"Patch installed",f"Supported JSON translations were installed.\n\nBackup manifest:\n{manifest['manifest_path']}\n\nRestore the originals using the manifest if needed.")
         except Exception as e: self.on_error(str(e))
+
+
+    def install_subtitles(self):
+        if not self.game_path or not self.records or not self.translations:
+            QMessageBox.information(self,"No translations","Select a game, scan its files, and translate them first."); return
+        supported=sum(
+            1 for i,r in enumerate(self.records)
+            if Path(r.get("file","")).suffix.lower() in {".srt",".vtt"}
+            and str(r.get("key","")).startswith("subtitle:")
+            and self.translations.get(i,"")
+        )
+        if not supported:
+            QMessageBox.information(self,"No supported subtitles","No translated SRT/VTT subtitle cues were found."); return
+        answer=QMessageBox.question(
+            self,"Install subtitle translation",
+            f"GameLingo can install up to {supported} plain-text subtitle cues. "
+            "It will preserve cue timing, create backups, and skip markup or changed source cues. Continue?",
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if answer!=QMessageBox.StandardButton.Yes: return
+        try:
+            manifest=create_subtitle_patch(self.game_path,self.records,self.translations)
+            count=sum(len(x["entries"]) for x in manifest["changes"])
+            self.status.setText(f"Installed {count} SRT/VTT subtitle cues. Original files backed up.")
+            QMessageBox.information(self,"Subtitles installed",f"Installed {count} subtitle cue(s).\n\nBackup manifest:\n{manifest['manifest_path']}")
+        except Exception as e:
+            self.on_error(str(e))
 
     def restore_game_backup(self):
         manifest,_=QFileDialog.getOpenFileName(self,"Select GameLingo backup manifest","","GameLingo manifest (manifest.json)")
