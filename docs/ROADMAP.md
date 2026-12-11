@@ -22,7 +22,8 @@
 - [ ] Unity serialized assets and AssetBundles, with Unity version validation
 - [x] Optional UEExtractor bridge: Unreal PAK/IoStore localization CSV extraction and standalone LOCRES generation
 - [ ] Direct Unreal PAK/IoStore repacking and automatic locale installation, with engine/version validation
-- [ ] Godot PCK reader/writer
+- [x] Optional GDRE integration for read-only Godot PCK extraction and catalog indexing
+- [ ] Godot PCK translation patching/repacking with engine-version validation
 - [ ] Ren'Py RPA/RPYC adapters
 - [ ] Adapter compatibility matrix and game-specific smoke tests
 - [ ] Patch preview, conflict detection, restore and uninstall UI
