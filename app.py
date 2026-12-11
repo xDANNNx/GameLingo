@@ -231,7 +231,7 @@ class Window(QMainWindow):
             QMessageBox.information(self,"No Unreal translations","Extract Unreal localization, translate the entries, and review the Arabic column first."); return
         tool=self._ensure_unreal_tool()
         if not tool: return
-        output=QFileDialog.getExistingDirectory(self,"Choose folder for translated CSV and LOCRES output")
+        output=QFileDialog.getExistingDirectory(self,"Choose an empty LOCRES output folder outside the game installation")
         if not output: return
         translated=sum(1 for i,r in enumerate(self.records)
                        if r.get("source_format")=="unreal_locres_csv" and self.translations.get(i,"").strip())
