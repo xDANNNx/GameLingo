@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from gamelingo.binary_fingerprints import scan_binary_fingerprints
 
 SKIP_DIRS = {
     ".git", "__pycache__", "node_modules", "windows", "windowsnoeditor",
@@ -211,7 +212,7 @@ def detect_engine(root: Path, exe: Path | None = None, paths=None):
     # metadata, not necessarily the game's actual engine, so rank it last.
     candidates.sort(key=lambda c: (
         c["engine"] in {"Electron wrapper", "NW.js wrapper"},
-        -c["strong_signals"], -c["confidence"], c["engine"]
+        -(c.get("strong_signals", 0) + c.get("binary_signals", 0)), -c["confidence"], c["engine"]
     ))
     if not candidates:
         return {
@@ -227,5 +228,5 @@ def detect_engine(root: Path, exe: Path | None = None, paths=None):
         "confidence": primary["confidence"],
         "evidence": primary["evidence"],
         "candidates": candidates[:5],
-        "note": "Heuristic fingerprint match; verify the evidence before selecting engine-specific tools.",
+        "note": "Heuristic path and sampled binary-string match; verify the evidence before selecting engine-specific tools. Protected, packed, or custom binaries may remain unidentified.",
     }
