@@ -425,7 +425,7 @@ class Window(QMainWindow):
             return
         if not self.key.text().strip():
             QMessageBox.warning(self,"API key required","Enter your Gemini API key before starting live translation."); return
-        self.overlay=SubtitleOverlay()
+        self.overlay=SubtitleOverlay(self.target_language.currentText())
         self.overlay.show()
         self.ocr_worker=OCRTranslationWorker(self.key.text().strip(),self.model.text().strip(),self.game_info,\n                                            source_language=self.source_language.currentText(),\n                                            target_language=self.target_language.currentText())
         self.ocr_worker.translated.connect(self.overlay.set_translation)
