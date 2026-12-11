@@ -198,6 +198,8 @@ class EngineFingerprintTests(unittest.TestCase):
             (["acsetup.cfg","ac2game.dat"],"Adventure Game Studio"),
             (["data.xp3","krkr.exe"],"KiriKiri"),
             (["mmf2.dll"],"Clickteam Fusion"),
+            (["gdjs-evt-tools.js","game.json"],"GDevelop"),
+            (["tyrano.js","data/scenario/scene1.ks"],"TyranoBuilder"),
             (["resources/app.asar","electron.exe"],"Electron wrapper"),
         ]
         for files,expected in cases:
