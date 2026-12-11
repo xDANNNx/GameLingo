@@ -208,6 +208,16 @@ def detect_engine(root: Path, exe: Path | None = None, paths=None):
             "engine": name, "confidence": score, "evidence": evidence,
             "strong_signals": len(strong_hits), "supporting_signals": len(support_hits),
         })
+    # Add read-only binary-string evidence using strict sampling limits.
+    for binary in scan_binary_fingerprints(root):
+        existing = next((item for item in candidates if item["engine"] == binary["engine"]), None)
+        if existing:
+            existing["confidence"] = max(existing["confidence"], binary["confidence"])
+            existing["evidence"] = sorted(set(existing["evidence"] + binary["evidence"]))[:8]
+            existing["binary_signals"] = binary["binary_signals"]
+        else:
+            candidates.append(binary)
+
     # Prefer stronger signature counts; confidence breaks ties. A web wrapper is
     # metadata, not necessarily the game's actual engine, so rank it last.
     candidates.sort(key=lambda c: (
