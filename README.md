@@ -9,7 +9,7 @@ GameLingo discovers likely game installations, including manually copied games o
 - PySide6 desktop application.
 - Manual game discovery from a user-selected drive/folder, common game directories, and Windows uninstall registry entries.
 - Candidate executable detection without requiring Steam, Epic, GOG, or another launcher.
-- Heuristic engine identification for Unity, Unreal Engine, Godot, and Ren'Py.
+- Evidence-based engine/runtime fingerprint detection across 60+ commercial, indie, legacy, open-source, and web-game technologies. Results include confidence, matched file evidence, and alternate candidates; unknown/proprietary builds are left unclassified rather than guessed.
 - Engine-aware readable/packed format inventory.
 - UnityPy integration to extract readable Unity `TextAsset.m_Script` strings from `.assets`, `.bundle`, `.resource`, and `.ress` containers into the translation catalog.
 - Optional Unreal Engine workflow through the separately installed UEExtractor CLI: extract PAK/IoStore localization into CSV, translate entries in GameLingo, and generate `.locres` output files.
@@ -19,6 +19,14 @@ GameLingo discovers likely game installations, including manually copied games o
 - Reversible direct patching for loose JSON entries and plain-text SRT/VTT subtitle cues when extracted source text still matches exactly. Cue timing is retained; inline-markup cues are skipped. Timestamped backups and a manifest are created.
 - Live OCR subtitle overlay using RapidOCR and MSS.
 - JSON and CSV translation-catalog export.
+
+## Engine identification scope
+
+The detector currently includes fingerprints for Unity, Unreal Engine 3/4/5, Godot, Ren'Py, GameMaker, RPG Maker families (2000/2003, XP/VX/Ace, MV/MZ), RPG Developer Bakin, WOLF RPG Editor, CryEngine, Amazon Lumberyard, O3DE, Frostbite, RE Engine, RAGE, REDengine, Creation Engine, Gamebryo, Clausewitz, Source/Source 2, GoldSrc, id Tech/Doom/Quake, Build Engine, Adventure Game Studio, KiriKiri, SCUMM, Sierra SCI, Clickteam Fusion, Construct, Defold, Cocos2d-x, LÖVE, MonoGame, XNA, FNA, Panda3D, OGRE, Irrlicht, Adobe AIR, Phaser, PixiJS, OpenFL/HaxeFlixel, Heaps, libGDX, Java/LWJGL, PICO-8, TIC-80, GDevelop, TyranoBuilder, ChoiceScript, GameGuru, Gideros, Blitz3D, 3D GameStudio, KEX Engine, Electron and NW.js wrappers, plus other fingerprints in the registry.
+
+Detection scans relative file paths and names with bounded depth/file counts. A strong signature can identify an engine; weaker clues need corroboration. The UI displays the confidence score and exact matching paths. Multiple candidates may appear when a game bundles a separate launcher, middleware, or another game's tools. Electron/NW.js identify a wrapper only; the underlying game engine may still be unknown. No filename-only detector can guarantee recognition of every proprietary, renamed, packed, forked, or custom engine. SteamDB's public methodology likewise describes filename-pattern detection as heuristic and documents unavoidable false positives/negatives. See [SteamDB technology detection](https://steamdb.info/tech/) and [its detection-rule methodology](https://github.com/SteamDatabase/FileDetectionRuleSets).
+
+A detected engine is a technology classification, **not** a promise that GameLingo can extract or patch its archives. Adapter support is tracked separately below.
 
 ## Direct game modification: supported scope
 
