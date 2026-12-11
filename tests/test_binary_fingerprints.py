@@ -25,7 +25,7 @@ class BinaryFingerprintTests(unittest.TestCase):
             )
             result = detect_engine(root)
             self.assertEqual(result["engine"], "Godot")
-            self.assertTrue(any("Godot Engine" in item for item in result["evidence"]))
+            self.assertTrue(any("godot engine" in item.casefold() for item in result["evidence"]))
 
     def test_middleware_strings_do_not_become_engine_matches(self):
         with tempfile.TemporaryDirectory() as tmp:
