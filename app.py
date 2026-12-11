@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
  QLabel,QPushButton,QFileDialog,QLineEdit,QTableWidget,QTableWidgetItem,QHeaderView,
- QMessageBox,QProgressBar,QFrame,QFormLayout,QInputDialog)
+ QMessageBox,QProgressBar,QFrame,QFormLayout,QInputDialog,QGridLayout)
 from gamelingo.scanner import inspect_game
 from gamelingo.discovery import discover_games
 from gamelingo.extractors import extract_folder
@@ -58,7 +58,6 @@ class Window(QMainWindow):
         p.addWidget(self.game_label)
         self.engine_label=QLabel("Select a folder, or scan a drive for manually installed games.")
         self.engine_label.setObjectName("muted"); p.addWidget(self.engine_label)
-        row=QHBoxLayout()
         actions=[
             ("Find installed games",self.find_games),
             ("Choose folder",self.choose_folder),
@@ -70,9 +69,12 @@ class Window(QMainWindow):
             ("Restore backup",self.restore_game_backup),
             ("Export catalog",self.export),
         ]
-        for label,fn in actions:
-            b=QPushButton(label); b.clicked.connect(fn); row.addWidget(b)
-        p.addLayout(row)
+        action_grid=QGridLayout()
+        action_grid.setHorizontalSpacing(10); action_grid.setVerticalSpacing(8)
+        for index,(label,fn) in enumerate(actions):
+            b=QPushButton(label); b.clicked.connect(fn)
+            action_grid.addWidget(b,index//3,index%3)
+        p.addLayout(action_grid)
         unreal_row=QHBoxLayout()
         unreal_actions=[
             ("Set UEExtractor tool",self.set_unreal_tool),
