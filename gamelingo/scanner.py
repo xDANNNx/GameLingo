@@ -1,7 +1,7 @@
 """Inspect a selected game directory and identify likely engine/file signatures."""
 from pathlib import Path
 import os
-from gamelingo.discovery import _engine_for
+from gamelingo.engine_detection import detect_engine
 from gamelingo.adapters import inspect_capabilities
 
 TEXT_EXTS={".txt",".srt",".vtt",".ass",".ssa",".csv",".tsv",".json",".xml",".ini",".po",".yaml",".yml",".loc",".strings",".properties",".toml",".rpy",".tres",".tscn",".gd"}
@@ -13,7 +13,8 @@ def inspect_game(root:Path):
     root=Path(root)
     if not root.is_dir():
         raise ValueError("The selected game path is not a folder.")
-    engine=_engine_for(root)
+    detection=detect_engine(root)
+    engine=detection["engine"]
     text_count=archive_count=0
     for current,directories,files in os.walk(root,followlinks=False):
         directories[:]=[d for d in directories if d.lower() not in SKIP_DIRS and not (Path(current)/d).is_symlink()]
@@ -24,6 +25,10 @@ def inspect_game(root:Path):
     capabilities=inspect_capabilities(root,engine)
     return {
         "name":root.name,"path":str(root),"engine":engine,
+        "engine_confidence":detection["confidence"],
+        "engine_evidence":detection["evidence"],
+        "engine_candidates":detection["candidates"],
+        "engine_detection_note":detection["note"],
         "text_files":text_count,"archives":archive_count,
         "readable_formats":capabilities["readable_formats"],
         "packed_formats":capabilities["packed_formats"],
