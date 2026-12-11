@@ -102,11 +102,10 @@ def _extract_strings(raw,relative,rows):
 def _extract_godot_source(raw,relative,rows,ext):
     """Extract only explicit Godot translation calls and common UI text properties."""
     if ext == ".gd":
-        pattern=re.compile(r'\\btr(?:_n)?\\s*\\(\\s*("(?:\\\\.|[^"\\\\])*")',re.M)
+        pattern=re.compile(r'\btr(?:_n)?\s*\(\s*("(?:\\.|[^"\\])*")',re.M)
     else:
         pattern=re.compile(
-            r'^\\s*(text|dialog_text|title|description|placeholder_text|tooltip_text|'
-            r'bbcode_text|hint_tooltip)\\s*=\\s*("(?:\\\\.|[^"\\\\])*")',
+            r'^\s*(text|dialog_text|title|description|placeholder_text|tooltip_text|bbcode_text|hint_tooltip)\s*=\s*("(?:\\.|[^"\\])*")',
             re.M|re.I,
         )
     for index,match in enumerate(pattern.finditer(raw)):
@@ -114,9 +113,8 @@ def _extract_godot_source(raw,relative,rows,ext):
             value=ast.literal_eval(match.group(1) if ext==".gd" else match.group(2))
         except (SyntaxError,ValueError):
             continue
-        line=raw.count("\\n",0,match.start())+1
-        key=f"godot:{line}:{index}"
-        add(rows,relative,key,value)
+        line=raw.count("\n",0,match.start())+1
+        add(rows,relative,f"godot:{line}:{index}",value)
 
 
 def extract_file(path:Path,relative:str):
