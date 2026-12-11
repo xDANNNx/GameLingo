@@ -91,20 +91,12 @@ def restore_patch(manifest_path):
 
 def _subtitle_lines(block):
     lines=block.splitlines(keepends=True)
-    if not lines:
+    timestamp_index=next((i for i,line in enumerate(lines) if "-->" in line),None)
+    if timestamp_index is None:
         return lines, [], ""
-    text_indexes=[]
-    visible=[]
-    for index,line in enumerate(lines):
-        value=line.strip()
-        if not value:
-            continue
-        if re.match(r"^(\d+|[\d:,. -]+-->.*|WEBVTT|NOTE)(\s|$)",value,re.I):
-            continue
-        text_indexes.append(index)
-        visible.append(value)
-    return lines,text_indexes," ".join(visible)
-
+    text_indexes=[i for i in range(timestamp_index+1,len(lines)) if lines[i].strip()]
+    visible=" ".join(lines[i].strip() for i in text_indexes)
+    return lines,text_indexes,visible
 
 def create_subtitle_patch(game_root, records, translations):
     """Reversibly patch plain-text SRT/VTT cues after exact source validation."""
