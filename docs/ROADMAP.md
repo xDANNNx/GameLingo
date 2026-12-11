@@ -6,6 +6,8 @@
 - [x] 60+ engine/runtime path fingerprints with bounded ASCII/UTF-16LE binary-string evidence
 - [x] Common loose-text extraction
 - [x] Gemini contextual batch translation and response validation
+- [x] Bidirectional English ↔ Arabic translation for file catalogs and live OCR
+- [x] Protect game placeholders, markup and control tokens from accidental translation
 - [x] JSON / CSV catalog export
 - [x] Regression tests and Windows build workflow
 
@@ -36,7 +38,7 @@
 - [ ] Multi-monitor support and overlay self-capture suppression
 - [ ] Subtitle mode controls (translation-only / bilingual / toggle)
 - [ ] Arabic shaping, font selection, RTL and line-wrapping QA
-- [ ] Translation memory, glossary, genre and speaker context
+- [ ] Translation memory, editable glossary, genre and speaker context
 - [ ] Offline translation engine
 - [ ] Windows 10 / 11 real-game test matrix and signed installer
 
