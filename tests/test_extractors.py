@@ -5,6 +5,9 @@ from pathlib import Path
 from unittest.mock import patch, Mock
 from gamelingo.extractors import extract_file, extract_folder
 from gamelingo.translator import translate_batch
+from gamelingo.discovery import _engine_for, discover_games
+from gamelingo.adapters import profile_for
+from gamelingo.patcher import create_json_patch, restore_patch
 
 
 class ExtractorTests(unittest.TestCase):
@@ -85,6 +88,51 @@ class TranslatorTests(unittest.TestCase):
     def test_rejects_invalid_model(self):
         with self.assertRaises(ValueError):
             translate_batch(["Hello"],"test-key","../invalid")
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_detect_unity_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"UnityPlayer.dll").write_bytes(b"")
+            (root/"Example_Data").mkdir()
+            self.assertEqual(_engine_for(root),"Unity")
+
+    def test_unknown_profile_is_safe_generic(self):
+        self.assertIn(".json",profile_for("not-known")["readable"])
+
+    def test_selected_manual_install_is_discovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"MyGame"
+            root.mkdir()
+            (root/"game.exe").write_bytes(b"x"*200000)
+            (root/"UnityPlayer.dll").write_bytes(b"")
+            results=discover_games([root],max_directories=50,max_depth=2)
+            self.assertTrue(any(Path(x["path"])==root for x in results))
+
+
+class PatcherTests(unittest.TestCase):
+    def test_json_patch_and_restore(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            game=root/"game"
+            game.mkdir()
+            file=game/"strings.json"
+            file.write_text(json.dumps({"menu":{"start":"Start Game"}}),encoding="utf-8")
+            records=[{"file":"strings.json","key":"menu.start","text":"Start Game"}]
+            manifest=create_json_patch(game,records,{0:"ابدأ اللعبة"},root/"backups")
+            self.assertEqual(json.loads(file.read_text())["menu"]["start"],"ابدأ اللعبة")
+            restore_patch(manifest["manifest_path"])
+            self.assertEqual(json.loads(file.read_text())["menu"]["start"],"Start Game")
+
+    def test_mismatched_source_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game=Path(tmp)
+            file=game/"strings.json"
+            file.write_text('{"hello":"Changed"}',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"No supported JSON"):
+                create_json_patch(game,[{"file":"strings.json","key":"hello","text":"Original"}],{0:"مرحبا"})
+            self.assertEqual(json.loads(file.read_text())["hello"],"Changed")
 
 
 if __name__=="__main__":
