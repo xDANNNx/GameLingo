@@ -81,6 +81,10 @@ def restore_patch(manifest_path):
             backup.relative_to(manifest_path.parent)
         except ValueError:
             raise ValueError("Backup manifest references a file outside its own backup folder.")
+        try:
+            backup.relative_to(manifest_path.parent)
+        except ValueError:
+            raise ValueError("Backup manifest references a file outside its own backup folder.")
         if root not in target.parents or not backup.is_file():
             raise ValueError(f"Cannot safely restore {change['file']}")
         shutil.copy2(backup,target)
