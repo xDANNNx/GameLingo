@@ -23,6 +23,13 @@ class ExtractorTests(unittest.TestCase):
             rows=extract_file(p,"scene.srt")
             self.assertEqual(rows[0]["text"],"Hello there!")
 
+    def test_po_msgid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"game.po"
+            p.write_text('msgid "Hello there"\nmsgstr ""\n',encoding="utf-8")
+            rows=extract_file(p,"game.po")
+            self.assertEqual(rows[0]["text"],"Hello there")
+
     def test_ass_dialogue(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"scene.ass"
