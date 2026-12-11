@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBo
 from gamelingo.scanner import inspect_game
 from gamelingo.discovery import discover_games
 from gamelingo.extractors import extract_folder
+from gamelingo.unity_adapter import extract_unity_text_assets
 from gamelingo.translator import translate_batch
 from gamelingo.exporter import export_catalog
 from gamelingo.patcher import create_json_patch, restore_patch
@@ -59,6 +60,7 @@ class Window(QMainWindow):
             ("Find installed games",self.find_games),
             ("Choose folder",self.choose_folder),
             ("Scan dialogue",self.scan),
+            ("Extract Unity assets",self.scan_unity_assets),
             ("Translate files",self.translate),
             ("Install JSON translation",self.install_json),
             ("Restore backup",self.restore_game_backup),
@@ -169,6 +171,22 @@ class Window(QMainWindow):
             self.table.setItem(i,2,QTableWidgetItem(""))
         self.progress.setValue(100)
         self.status.setText(f"Found {len(records)} readable strings. Packed archives are reported separately.")
+
+
+    def scan_unity_assets(self):
+        if not self.game_path:
+            QMessageBox.information(self,"Game folder","Choose or discover a game folder first."); return
+        if self.game_info.get("engine") != "Unity":
+            QMessageBox.information(self,"Unity game required","This extractor is for Unity games. Use Scan dialogue for readable loose files."); return
+        self.status.setText("Reading Unity asset bundles. Original game files will not be modified…")
+        self.run_task(extract_unity_text_assets,self.game_path,callback=self.show_unity_records)
+
+    def show_unity_records(self,records):
+        self.show_records(records)
+        self.status.setText(
+            f"Extracted {len(records)} readable Unity TextAsset strings. "
+            "Bundle contents are catalog-only; direct bundle patching is not enabled."
+        )
 
     def translate(self):
         if not self.records:
