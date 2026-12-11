@@ -10,6 +10,6 @@ GameLingo uses or plans to use these independently licensed projects. Their lice
 - NumPy — BSD-3-Clause.
 - keyring — MIT.
 - Argos Translate (optional future offline provider) — MIT; language models may have separate licenses.
-- UnityPy, BepInEx, XUnity.AutoTranslator, UnrealLocres, repak, retoc, AssetRipper and UABEA are integration references only unless explicitly added as dependencies. Check the exact upstream version and license before bundling or reusing code.
+- UnityPy 1.25.0 — MIT; included as the Unity asset reader dependency. Upstream: https://github.com/K0lb3/UnityPy. The project pins the version and does not bundle upstream source code separately.
 
 No proprietary game assets, fan translation archives, Miqbas code/assets, or API keys are included.
