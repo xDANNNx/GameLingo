@@ -1,11 +1,14 @@
 name: Windows build and tests
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
     tags: ["v*"]
+
 permissions:
   contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,6 +20,7 @@ jobs:
       - run: python -m pip install requests
       - run: python -m compileall -q app.py gamelingo tests
       - run: python -m unittest discover -s tests -v
+
   build:
     needs: test
     runs-on: windows-latest
@@ -31,16 +35,32 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - name: Build application
         run: pyinstaller --noconfirm --clean --windowed --name GameLingo --collect-all rapidocr_onnxruntime --collect-all onnxruntime --collect-all UnityPy app.py
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          if (!(Test-Path "installer-output/GameLingo-Setup.exe")) { throw "Installer output was not created" }
       - name: Package portable Windows application
         shell: pwsh
         run: Compress-Archive -Path dist/GameLingo/* -DestinationPath GameLingo-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: GameLingo-Windows-x64
-          path: GameLingo-Windows-x64.zip
+          path: |
+            GameLingo-Windows-x64.zip
+            installer-output/GameLingo-Setup.exe
           if-no-files-found: error
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish Windows release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          files: GameLingo-Windows-x64.zip
+          tag_name: v0.8.0
+          name: GameLingo 0.8.0
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            installer-output/GameLingo-Setup.exe
+            GameLingo-Windows-x64.zip
