@@ -1,4 +1,4 @@
-# GameLingo
+[![Download GameLingo for Windows](https://img.shields.io/badge/Download-Windows%20Installer-7657f6?logo=windows)](https://github.com/xDANNNx/GameLingo/releases/latest/download/GameLingo-Setup.exe)\n\n# GameLingo
 
 **An independent game-localization assistant for Windows 10 and Windows 11.**
 
