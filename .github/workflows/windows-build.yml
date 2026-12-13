@@ -40,7 +40,7 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           if (!(Test-Path "installer-output/GameLingo-Setup.exe")) { throw "Installer output was not created" }
       - name: Package portable Windows application
